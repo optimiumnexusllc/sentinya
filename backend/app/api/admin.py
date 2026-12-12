@@ -57,6 +57,10 @@ def decide(task_id: int, body: ReviewDecision, user: User = Depends(get_current_
         if alert:
             alert.status = "confirmed" if body.approve else "dismissed"
             alert.reviewed_by = user.id
+            if body.approve and alert.notifiable:
+                from app.services.declarations import draft_from_alert
+
+                draft_from_alert(db, alert)
     elif task.kind == "dataset_publish":
         ds = db.get(Dataset, task.ref_id)
         if ds:
