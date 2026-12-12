@@ -1,6 +1,17 @@
+# Sentinya : pile complète (base, API, interface, proxy HTTPS).
+# Géré par deploy/sentinya.sh ; utilisable aussi directement : docker compose up -d --build
+name: sentinya
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: sentinya
       POSTGRES_USER: sentinya
@@ -8,34 +19,62 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sentinya"]
+      test: ["CMD-SHELL", "pg_isready -U sentinya -d sentinya"]
       interval: 5s
-      retries: 10
+      timeout: 5s
+      retries: 20
+    logging: *logging
 
   api:
     build: ./backend
-    env_file: .env
+    image: sentinya-api:${SENTINYA_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
       SENTINYA_DATABASE_URL: postgresql+psycopg://sentinya:${POSTGRES_PASSWORD:-sentinya}@db:5432/sentinya
-      SENTINYA_CORS_ORIGINS: http://localhost:3000
+      SENTINYA_CORS_ORIGINS: ${SENTINYA_PUBLIC_URL:-http://localhost}
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "8000:8000"
     volumes:
       - storage:/data/storage
+    logging: *logging
 
   web:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_API_URL: ""
+    image: sentinya-web:${SENTINYA_TAG:-latest}
+    restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    logging: *logging
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SENTINYA_SITE_ADDRESS: ${SENTINYA_SITE_ADDRESS:-:80}
+      SENTINYA_ACME_EMAIL: ${SENTINYA_ACME_EMAIL:-admin@localhost}
     ports:
-      - "3000:3000"
+      - "${SENTINYA_HTTP_PORT:-80}:80"
+      - "${SENTINYA_HTTPS_PORT:-443}:443"
+      - "${SENTINYA_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    logging: *logging
 
 volumes:
   pgdata:
   storage:
+  caddy_data:
+  caddy_config:

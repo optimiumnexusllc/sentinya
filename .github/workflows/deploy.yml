@@ -1,0 +1,41 @@
+# Déploiement continu : après une CI réussie sur main, le serveur se met à jour tout seul
+# (sauvegarde, git pull, reconstruction, contrôle de santé, retour arrière automatique en cas d'échec).
+#
+# Activation (Settings → Secrets and variables → Actions) :
+#   Variable  DEPLOY_ENABLED = true
+#   Secrets   DEPLOY_HOST (IP ou domaine), DEPLOY_USER, DEPLOY_SSH_KEY (clé privée), DEPLOY_PORT (facultatif)
+#   Variable  DEPLOY_DIR (facultatif, défaut /opt/sentinya)
+name: Déploiement
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Mise à jour du serveur
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          command_timeout: 30m
+          script: |
+            set -e
+            DIR="${{ vars.DEPLOY_DIR || '/opt/sentinya' }}"
+            sudo SENTINYA_DIR="$DIR" "$DIR/deploy/sentinya.sh" update -y
+            sudo SENTINYA_DIR="$DIR" "$DIR/deploy/sentinya.sh" status

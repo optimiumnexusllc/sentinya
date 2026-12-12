@@ -10,7 +10,6 @@ from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.core.config import get_settings
 from app.core.db import SessionLocal, init_db
 from app.core.security import hash_password
 from app.models import Analysis, Organization, Role, Sample, User
@@ -33,13 +32,19 @@ def synthetic_fastq(n_reads: int = 1500, seed: int = 7) -> bytes:
 
 def run() -> None:
     init_db()
+    seed_admin = "admin@sentinya.io"
     with SessionLocal() as db:
         if db.scalar(select(User).where(User.email == "demo@sentinya.io")):
             print("Données de démonstration déjà présentes.")
             return
-        db.add(User(email="admin@sentinya.io", full_name="Équipe Sentinya", role=Role.PLATFORM_ADMIN,
-                    password_hash=hash_password(DEMO_PASSWORD)))
-        db.commit()
+        # En production, admin@sentinya.io peut déjà exister avec un vrai mot de passe :
+        # la démo utilise alors son propre compte d'équipe, sans toucher à l'existant.
+        if db.scalar(select(User).where(User.email == seed_admin)):
+            seed_admin = "admin-demo@sentinya.io"
+        if not db.scalar(select(User).where(User.email == seed_admin)):
+            db.add(User(email=seed_admin, full_name="Équipe Sentinya (démo)", role=Role.PLATFORM_ADMIN,
+                        password_hash=hash_password(DEMO_PASSWORD)))
+            db.commit()
 
     c = TestClient(__import__("app.main", fromlist=["app"]).app)
     api = "/api"
@@ -57,7 +62,7 @@ def run() -> None:
         assert r.status_code < 300, r.text
         return r.json() if r.headers.get("content-type", "").startswith("application/json") else r.text
 
-    root = login("admin@sentinya.io")
+    root = login(seed_admin)
     h = register("demo@sentinya.io", "Coopérative avicole et caprine de Bouaké", "CI")
     ok(c.post(f"{api}/auth/users", headers=h, json={"email": "vet@sentinya.io", "full_name": "Dr Awa Koné",
                                                      "role": "veterinarian", "password": DEMO_PASSWORD}))
@@ -212,9 +217,7 @@ def run() -> None:
     ok(c.post(f"{api}/insurance/evaluate", headers=h))
     c.post(f"{api}/agents/chat", headers=h, json={"message": "Quel est le risque de mes élevages ?"})
 
-    s = get_settings()
-    print("Démo prête. Comptes (mot de passe", DEMO_PASSWORD + ") : demo@sentinya.io, vet@sentinya.io, admin@sentinya.io",
-          "· base :", s.database_url)
+    print("Démo prête. Comptes (mot de passe", DEMO_PASSWORD + ") : demo@sentinya.io, vet@sentinya.io,", seed_admin)
 
 
 if __name__ == "__main__":

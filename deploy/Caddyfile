@@ -1,0 +1,34 @@
+# Proxy d'entrée Sentinya : HTTPS automatique (Let's Encrypt) dès qu'un nom de domaine est fourni.
+{
+	email {$SENTINYA_ACME_EMAIL}
+}
+
+{$SENTINYA_SITE_ADDRESS} {
+	encode zstd gzip
+
+	request_body {
+		max_size {$SENTINYA_MAX_BODY:600MB}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		-Server
+	}
+
+	@api path /api/* /docs /docs/* /openapi.json /redoc
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

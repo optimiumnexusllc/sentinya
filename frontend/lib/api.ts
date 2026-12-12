@@ -1,5 +1,7 @@
 // Client HTTP de l'API Sentinya.
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Vide en production : l'interface et l'API partagent le même domaine (le proxy envoie /api vers l'API).
+// Non défini en développement : l'API locale sur le port 8000.
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const TOKEN_KEY = "sentinya_token";
 

@@ -27,6 +27,7 @@ les élevages, les coopératives et les entreprises qui entraînent des modèles
 - [Captures d'écran](#captures-décran)
 - [Architecture](#architecture)
 - [Agents IA](#agents-ia)
+- [Mise en production en une commande](#mise-en-production-en-une-commande)
 - [Démarrage rapide](#démarrage-rapide)
 - [Configuration](#configuration)
 - [API](#api)
@@ -190,6 +191,38 @@ Plus de détails : [docs/architecture.md](docs/architecture.md).
 
 Chaque exécution est journalisée (agent, étapes, mode) et consultable dans la console.
 
+## Mise en production en une commande
+
+Sur un serveur Linux neuf, avec un domaine qui pointe vers lui :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/optimiumnexusllc/sentinya/main/deploy/sentinya.sh \
+  | sudo bash -s -- install --domain app.sentinya.com --email vous@exemple.com
+```
+
+Dépôt privé :
+
+```bash
+sudo git clone https://<JETON>@github.com/optimiumnexusllc/sentinya.git /opt/sentinya
+sudo /opt/sentinya/deploy/sentinya.sh install --domain app.sentinya.com --email vous@exemple.com
+```
+
+Le script installe Docker si besoin, clone le dépôt, génère tous les secrets, construit et démarre la base,
+l'API, l'interface et le proxy HTTPS (certificat Let's Encrypt automatique), vérifie la santé des services et
+programme une sauvegarde quotidienne. Il affiche ensuite l'adresse du site et le mot de passe administrateur.
+
+| Commande | Rôle |
+| --- | --- |
+| `sudo sentinya update` | Sauvegarde, `git pull`, reconstruction, contrôle de santé, **retour arrière automatique** en cas d'échec |
+| `sudo sentinya rollback` | Revient à la version précédente en quelques secondes |
+| `sentinya status` / `sentinya logs api` | État, version, santé ; journaux |
+| `sudo sentinya backup` / `restore F` | Sauvegarde ou restauration complète (base, fichiers, configuration) |
+| `sudo sentinya schedule --auto-update` | Mise à jour automatique hebdomadaire en plus de la sauvegarde quotidienne |
+| `sentinya doctor` | Diagnostic : DNS, ports, disque, mémoire, secrets |
+
+Le workflow GitHub **Déploiement** peut aussi mettre le serveur à jour après chaque CI réussie sur `main`.
+Procédure complète : [docs/deploiement.md](docs/deploiement.md).
+
 ## Démarrage rapide
 
 **Prérequis :** Python 3.11+, Node.js 20+.
@@ -221,8 +254,8 @@ npm run dev                          # http://localhost:3000
 ### Avec Docker
 
 ```bash
-cp .env.example .env          # renseignez au minimum SENTINYA_SECRET_KEY
-docker compose up --build     # web :3000, API :8000, PostgreSQL
+docker compose up -d --build  # base, API, interface et proxy : http://localhost
+docker compose exec api python -m app.seed   # données de démonstration
 ```
 
 ## Configuration
@@ -335,7 +368,8 @@ La CI GitHub Actions les exécute à chaque modification.
 - [ ] Valider le pipeline `pathogen-panel` en laboratoire (témoins positifs et négatifs, limites de détection).
 - [ ] Calibrer les seuils de qualité et de risque sur des données réelles.
 - [ ] Faire relire les règles de conformité (RGPD, Nagoya, lois locales) et la liste des maladies réglementées.
-- [ ] Migrations Alembic, limitation de débit, supervision, sauvegardes.
+- [x] Déploiement automatisé, HTTPS, sauvegardes et retour arrière (`deploy/sentinya.sh`).
+- [ ] Migrations Alembic, limitation de débit, supervision.
 - [ ] Facturation Stripe (abonnements, crédits à l'usage, zones tarifaires).
 
 **Livré en v0.2 : les 10 fonctionnalités différenciantes**
@@ -377,6 +411,7 @@ sentinya/
 ├── edge/                 agent embarqué hors ligne
 ├── pipelines/            Nextflow (pathogen-panel) et scripts de retour
 ├── docs/                 architecture et captures d'écran
+├── deploy/               sentinya.sh (installation, mise à jour, sauvegardes) et Caddyfile
 ├── docker-compose.yml
 └── .github/workflows/    CI
 ```
