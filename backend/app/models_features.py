@@ -130,3 +130,43 @@ class Declaration(Base):
     signature: Mapped[str | None] = mapped_column(String(64), nullable=True)
     signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# --- F8 : assurance paramétrique et financement ---------------------------------------------
+class RiskSnapshot(Base):
+    """Historique du niveau de risque de chaque site (base des déclencheurs d'assurance)."""
+
+    __tablename__ = "risk_snapshots"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"), index=True)
+    score: Mapped[float] = mapped_column(Float)
+    level: Mapped[str] = mapped_column(String(10))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class InsurancePolicy(Base):
+    __tablename__ = "insurance_policies"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"))
+    insurer: Mapped[str] = mapped_column(String(200))
+    trigger_level: Mapped[str] = mapped_column(String(10), default="red")  # orange ou red
+    trigger_days: Mapped[int] = mapped_column(Integer, default=3)
+    payout_usd: Mapped[float] = mapped_column(Float)
+    premium_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class InsuranceTrigger(Base):
+    __tablename__ = "insurance_triggers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    policy_id: Mapped[int] = mapped_column(ForeignKey("insurance_policies.id"), index=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    streak_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    days: Mapped[int] = mapped_column(Integer)
+    payout_usd: Mapped[float] = mapped_column(Float)
+    evidence: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(30), default="sent_to_insurer")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

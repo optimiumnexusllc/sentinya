@@ -31,6 +31,9 @@ def recompute_site_risk(db: Session, site: Site) -> RiskResult:
     result = compute_site_risk(signals, site.context or {})
     site.risk_score = result.score
     site.risk_level = result.level
+    from app.models_features import RiskSnapshot  # F8 : historique pour l'assurance paramétrique
+
+    db.add(RiskSnapshot(org_id=site.org_id, site_id=site.id, score=result.score, level=result.level))
     return result
 
 
