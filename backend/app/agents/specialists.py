@@ -159,7 +159,9 @@ class InterpretationAgent(Agent):
 
     def run(self, ctx: AgentContext) -> AgentResult:
         aid = _int_param(ctx, "analysis_id", r"analyse\s*#?(\d+)")
-        q = select(Analysis).where(Analysis.org_id == ctx.user.org_id, Analysis.status.in_(["completed", "needs_review"]))
+        # Par défaut : la dernière analyse qui produit des résultats biologiques (hors contrôle qualité).
+        q = select(Analysis).where(Analysis.org_id == ctx.user.org_id, Analysis.kind != "qc",
+                                   Analysis.status.in_(["completed", "needs_review"]))
         a = ctx.db.get(Analysis, aid) if aid else ctx.db.scalars(q.order_by(Analysis.id.desc())).first()
         res = AgentResult(answer="")
         if not a or a.org_id != ctx.user.org_id:

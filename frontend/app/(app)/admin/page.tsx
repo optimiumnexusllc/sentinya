@@ -45,7 +45,7 @@ export default function AdminPage() {
           <Stat label="Organisations" value={stats.organizations} hint={`${stats.users} utilisateurs`} />
           <Stat label="Échantillons" value={stats.samples} hint={`${stats.samples_with_consent} avec consentement`} />
           <Stat label="Analyses" value={stats.analyses} hint={`${stats.analyses_needing_review} à relire`} />
-          <Stat label="Validations ouvertes" value={stats.open_reviews} hint={`${stats.alerts_pending} alertes en attente`} />
+          <Stat label="Validations ouvertes" value={stats.open_reviews} hint={`${stats.alerts_pending} alerte(s) en attente`} />
           <Stat label="Alertes rouges" value={stats.alerts_red} />
           <Stat label="Jeux publiés" value={stats.datasets_published} />
           <Stat label="Exécutions d'agents" value={stats.agent_runs} hint={`${stats.agent_runs_llm} avec modèle IA`} />
