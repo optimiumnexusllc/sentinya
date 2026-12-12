@@ -7,6 +7,7 @@ _tmp = tempfile.mkdtemp()
 os.environ["SENTINYA_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["SENTINYA_STORAGE_DIR"] = f"{_tmp}/storage"
 os.environ["SENTINYA_SECRET_KEY"] = "test-secret-key-with-at-least-32-bytes!!"
+os.environ["SENTINYA_MESSAGING_WEBHOOK_SECRET"] = "whsec-test"
 os.environ["SENTINYA_BOOTSTRAP_ADMIN_EMAIL"] = "root@sentinya.io"
 os.environ["SENTINYA_BOOTSTRAP_ADMIN_PASSWORD"] = "RootPass2026!"
 os.environ.pop("SENTINYA_ANTHROPIC_API_KEY", None)

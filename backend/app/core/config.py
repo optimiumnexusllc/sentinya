@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     llm_model: str = "claude-sonnet-5-5"
     llm_timeout_seconds: float = 60.0
 
+    # F4 : secret partagé avec le fournisseur de messagerie (WhatsApp, SMS, voix).
+    messaging_webhook_secret: str | None = None
+
     # Stockage des fichiers bruts (FASTQ, etc.)
     storage_dir: str = "./storage"
     max_upload_mb: int = 512

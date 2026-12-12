@@ -53,6 +53,7 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(200), default="")
     role: Mapped[str] = mapped_column(String(30), default=Role.SCIENTIST)
     locale: Mapped[str] = mapped_column(String(5), default="fr")
+    phone: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)  # F4 : format E.164
     password_hash: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
