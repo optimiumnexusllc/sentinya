@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -76,7 +77,8 @@ async def upload_reads(sample_id: int, file: UploadFile = File(...), user: User 
     pipe = PIPELINES["qc-builtin"]
     a = Analysis(org_id=sample.org_id, sample_id=sample.id, kind="qc", pipeline=pipe.key,
                  pipeline_version=pipe.version, status="completed" if qc.passed else "needs_review",
-                 result=qc.to_dict(), created_by=user.id, completed_at=datetime.now(timezone.utc))
+                 result={**qc.to_dict(), "input_sha256": hashlib.sha256(data).hexdigest()},
+                 created_by=user.id, completed_at=datetime.now(timezone.utc))
     org.analysis_credits -= 1
     db.add(a)
     db.flush()

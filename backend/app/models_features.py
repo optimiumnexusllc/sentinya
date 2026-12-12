@@ -36,3 +36,20 @@ class EdgeRecord(Base):
     offline_report: Mapped[str] = mapped_column(Text, default="")
     analyzed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# --- F2 : score de fiabilité et étalonnage des pipelines ------------------------------
+class Benchmark(Base):
+    """Résultats d'un pipeline sur des échantillons de référence (témoins positifs et négatifs)."""
+
+    __tablename__ = "benchmarks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pipeline_key: Mapped[str] = mapped_column(String(120), index=True)
+    pipeline_version: Mapped[str] = mapped_column(String(40))
+    description: Mapped[str] = mapped_column(Text, default="")
+    true_pos: Mapped[int] = mapped_column(Integer, default=0)
+    false_neg: Mapped[int] = mapped_column(Integer, default=0)
+    true_neg: Mapped[int] = mapped_column(Integer, default=0)
+    false_pos: Mapped[int] = mapped_column(Integer, default=0)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

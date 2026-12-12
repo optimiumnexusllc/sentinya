@@ -74,6 +74,9 @@ def ingest_detections(db: Session, analysis: Analysis, detections: list[dict], q
                     payload={"site_id": site.id, "notifiable_targets": risk.notifiable_targets,
                              "drivers": risk.drivers},
                 ))
+    from app.services.reliability import attach_reliability  # import local : évite un cycle
+
+    attach_reliability(db, analysis)
     audit(db, user, "ingest_detections", "analysis", analysis.id, n=len(detections),
           risk=risk.level if risk else None)
     return risk, alert
