@@ -26,11 +26,8 @@ def herd_inbreeding(animals: list[Animal]) -> dict[int, float]:
     return inbreeding_coefficients([PedigreeAnimal(a.id, a.sire_id, a.dam_id) for a in animals])
 
 
-def mating_plan(animals: list[Animal], trait: str, heritability: float, max_kinship: float,
-                top: int, use_genomic: bool) -> dict:
-    phen = {a.id: float(a.traits[trait]) for a in animals if trait in (a.traits or {})}
-    ebv = estimated_breeding_values(phen, heritability)
-
+def kinship_map(animals: list[Animal], use_genomic: bool = True) -> tuple[dict[tuple[int, int], float], str]:
+    """Parenté (coancestry) entre toutes les paires : génomique si possible, sinon généalogique."""
     kinship: dict[tuple[int, int], float] = {}
     method = "pedigree"
     genotyped = {a.id: a.genotype for a in animals if a.genotype}
@@ -45,6 +42,14 @@ def mating_plan(animals: list[Animal], trait: str, heritability: float, max_kins
     for i, a in enumerate(ped_ids):
         for j, b in enumerate(ped_ids):
             kinship.setdefault((a, b), float(A[i, j]) / 2)
+    return kinship, method
+
+
+def mating_plan(animals: list[Animal], trait: str, heritability: float, max_kinship: float,
+                top: int, use_genomic: bool) -> dict:
+    phen = {a.id: float(a.traits[trait]) for a in animals if trait in (a.traits or {})}
+    ebv = estimated_breeding_values(phen, heritability)
+    kinship, method = kinship_map(animals, use_genomic)
 
     sires = [a.id for a in animals if a.sex == "M"]
     dams = [a.id for a in animals if a.sex == "F"]
