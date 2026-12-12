@@ -170,3 +170,37 @@ class InsuranceTrigger(Base):
     evidence: Mapped[dict] = mapped_column(JSON, default=dict)
     status: Mapped[str] = mapped_column(String(30), default="sent_to_insurer")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# --- F9 : place de marché de pipelines et d'agents ------------------------------------------
+class Publication(Base):
+    """Pipeline ou agent publié par un laboratoire ou un fabricant de kits, validé avant diffusion."""
+
+    __tablename__ = "publications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    publisher_org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    item_type: Mapped[str] = mapped_column(String(20))  # pipeline, agent
+    key: Mapped[str] = mapped_column(String(120), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(40))  # type d'analyse (pipeline) ou domaine (agent)
+    version: Mapped[str] = mapped_column(String(40))
+    description: Mapped[str] = mapped_column(Text, default="")
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    platforms: Mapped[list] = mapped_column(JSON, default=list)
+    tools: Mapped[list] = mapped_column(JSON, default=list)  # agents : outils autorisés
+    instructions: Mapped[str] = mapped_column(Text, default="")  # agents : consignes
+    price_per_run_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    publisher_share: Mapped[float] = mapped_column(Float, default=0.7)
+    validation: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(20), default="pending_review")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Installation(Base):
+    __tablename__ = "installations"
+    __table_args__ = (UniqueConstraint("org_id", "publication_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    publication_id: Mapped[int] = mapped_column(ForeignKey("publications.id"), index=True)
+    runs: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

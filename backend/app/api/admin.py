@@ -73,6 +73,12 @@ def decide(task_id: int, body: ReviewDecision, user: User = Depends(get_current_
                 from app.services.passport import distribute
 
                 distribute(db, lr)
+    elif task.kind == "publication":
+        from app.models_features import Publication
+
+        pub = db.get(Publication, task.ref_id)
+        if pub:
+            pub.status = "approved" if body.approve else "rejected"
     elif task.kind == "analysis":
         a = db.get(Analysis, task.ref_id)
         if a:
