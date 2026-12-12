@@ -38,6 +38,8 @@ class Organization(Base):
     data_region: Mapped[str] = mapped_column(String(20), default="eu")  # lieu d'hébergement des données
     plan: Mapped[str] = mapped_column(String(30), default="starter")
     analysis_credits: Mapped[int] = mapped_column(Integer, default=20)
+    # F3 : l'organisation accepte de partager des signaux anonymisés avec le réseau One Health.
+    share_signals: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     users: Mapped[list["User"]] = relationship(back_populates="organization")
