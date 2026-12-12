@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox, Status } from "@/components/ui";
+import PassportPanel from "@/components/PassportPanel";
 
 const NICHES = [
   ["soil_microbiome_eu", "Microbiomes de sols européens"],
@@ -46,10 +47,10 @@ export default function DataPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="h1">Place de marché de données</h1>
+      <div><div className="kicker mb-2">Fonctionnalité 6</div><h1 className="h1">Données, passeports et revenus</h1></div>
       <p className="text-sm text-ink-600">Seuls les échantillons avec consentement, géolocalisation et autorisation d'accès (Nagoya) entrent dans un jeu de données. Chaque publication est validée par l'équipe Sentinya (conformité et biosécurité). Une part des revenus revient aux contributeurs.</p>
       <ErrorBox error={error} />
-      {info && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{info}</p>}
+      {info && <p className="rounded-lg border border-neon/30 bg-neon/10 p-3 text-sm text-emerald-100">{info}</p>}
       <form onSubmit={create} className="card space-y-3">
         <h2 className="h2">Constituer un jeu de données</h2>
         <div className="grid gap-3 md:grid-cols-3">
@@ -60,11 +61,11 @@ export default function DataPage() {
             <option value="exclusive_niche">Exclusivité sur la niche</option><option value="secure_enclave">Environnement sécurisé (sans copie)</option></select>
         </div>
         <textarea className="input" placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-        <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2 text-sm">
+        <div className="max-h-48 overflow-y-auto rounded-lg border border-white/10 bg-void-900/60 p-2 text-sm">
           {(samples.data || []).map((s) => (
             <label key={s.id} className="flex items-center gap-2 py-0.5">
               <input type="checkbox" checked={picked.includes(s.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, s.id] : picked.filter((i) => i !== s.id))} />
-              {s.code} · {s.sample_type} · {s.country || "?"} {s.consent_data_sharing ? "" : <span className="text-xs text-red-700">(sans consentement)</span>}
+              {s.code} · {s.sample_type} · {s.country || "?"} {s.consent_data_sharing ? "" : <span className="text-xs text-rose-300">(sans consentement)</span>}
             </label>
           ))}
         </div>
@@ -87,7 +88,7 @@ export default function DataPage() {
         <h2 className="h2 mb-3">Catalogue publié</h2>
         <div className="grid gap-3 md:grid-cols-2">
           {(catalog.data || []).map((d) => (
-            <div key={d.id} className="rounded-lg border border-slate-200 p-4 text-sm">
+            <div key={d.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 text-sm">
               <div className="font-medium">{d.name}</div>
               <div className="text-ink-600">{d.niche} · {d.stats.n_samples} échantillons · pays : {Object.keys(d.stats.countries || {}).join(", ")}</div>
               <div className="mt-2 flex items-center justify-between"><span>{d.price_usd} USD · {d.license_type}</span>
@@ -97,6 +98,7 @@ export default function DataPage() {
         </div>
         {!catalog.data?.length && <Empty>Le catalogue est vide pour l'instant.</Empty>}
       </section>
+      <PassportPanel samples={samples.data || []} />
     </div>
   );
 }

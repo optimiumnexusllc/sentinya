@@ -2,17 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
-body { @apply bg-slate-50 text-ink-900 antialiased; }
+:root { color-scheme: dark; }
+
+body {
+  @apply bg-void-950 font-sans text-ink-50 antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 85% -10%, rgba(139, 92, 246, .16), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(44, 242, 192, .12), transparent 60%),
+    radial-gradient(700px 500px at 50% 120%, rgba(56, 189, 248, .10), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Trame de fond « laboratoire » */
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 80%);
+}
+
+::selection { background: rgba(44, 242, 192, .35); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 999px; }
 
 @layer components {
-  .card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
-  .btn { @apply inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50; }
-  .btn-ghost { @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-ink-900 hover:bg-slate-50; }
-  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100; }
-  .label { @apply mb-1 block text-xs font-medium text-ink-600; }
-  .h1 { @apply text-2xl font-semibold tracking-tight; }
-  .h2 { @apply text-base font-semibold; }
+  .card {
+    @apply relative rounded-2xl border border-white/[0.07] bg-white/[0.035] p-5 shadow-panel backdrop-blur-xl;
+    @apply animate-fade-up;
+  }
+  .card-glow { @apply card shadow-glow; }
+  .btn {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-void-950;
+    @apply bg-gradient-to-r from-neon to-cyan-glow transition duration-200 hover:brightness-110 hover:shadow-glow;
+    @apply disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm;
+    @apply text-ink-50 transition hover:border-neon/50 hover:bg-neon/10 hover:text-white disabled:opacity-40;
+  }
+  .btn-danger { @apply btn-ghost border-rose-500/40 text-rose-200 hover:border-rose-400 hover:bg-rose-500/10; }
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-void-900/70 px-3 py-2 text-sm text-ink-50 placeholder:text-ink-600;
+    @apply transition focus:border-neon/60 focus:outline-none focus:ring-2 focus:ring-neon/20;
+  }
+  select.input option { @apply bg-void-900 text-ink-50; }
+  .label { @apply mb-1.5 block text-[11px] font-medium uppercase tracking-[0.12em] text-ink-400; }
+  .h1 { @apply font-display text-3xl font-semibold tracking-tight text-white; }
+  .h2 { @apply font-display text-base font-semibold tracking-tight text-white; }
+  .kicker { @apply font-mono text-[11px] uppercase tracking-[0.25em] text-neon; }
+  .muted { @apply text-sm text-ink-400; }
   .table { @apply w-full text-left text-sm; }
-  .table th { @apply border-b border-slate-200 py-2 pr-4 text-xs font-medium uppercase tracking-wide text-ink-400; }
-  .table td { @apply border-b border-slate-100 py-2 pr-4 align-top; }
+  .table th { @apply border-b border-white/[0.07] pb-2.5 pr-4 font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-ink-400; }
+  .table td { @apply border-b border-white/[0.04] py-2.5 pr-4 align-top text-ink-200; }
+  .table tbody tr { @apply transition hover:bg-white/[0.025]; }
+  .gradient-text { @apply bg-gradient-to-r from-neon via-cyan-glow to-violet-glow bg-[length:200%_auto] bg-clip-text text-transparent animate-shimmer; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-xs text-ink-200; }
+  .mono { @apply font-mono text-xs text-ink-400; }
 }

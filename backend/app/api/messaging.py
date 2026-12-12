@@ -53,16 +53,11 @@ def _log(db, user, direction, channel, phone, lang, text, intent=None):
                       channel=channel, phone=phone, language=lang, intent=intent, text=text))
 
 
-@router.post("/inbound")
-def inbound(body: InboundIn, x_sentinya_webhook_secret: str | None = Header(None), db: Session = Depends(get_db)):
-    secret = get_settings().messaging_webhook_secret
-    if not secret or not x_sentinya_webhook_secret or not hmac.compare_digest(secret, x_sentinya_webhook_secret):
-        raise HTTPException(401, "Signature du fournisseur invalide")
-
-    lang = body.language or detect_language(body.text)
-    intent = detect_intent(body.text)
-    user = db.scalar(select(User).where(User.phone == body.from_, User.is_active.is_(True)))
-    _log(db, user, "in", body.channel, body.from_, lang, body.text, intent)
+def handle_message(db: Session, channel: str, phone: str, text_in: str, language: str | None) -> dict:
+    lang = language or detect_language(text_in)
+    intent = detect_intent(text_in)
+    user = db.scalar(select(User).where(User.phone == phone, User.is_active.is_(True)))
+    _log(db, user, "in", channel, phone, lang, text_in, intent)
 
     if not user or not user.org_id:
         text = render(lang, "unknown")
@@ -73,17 +68,14 @@ def inbound(body: InboundIn, x_sentinya_webhook_secret: str | None = Header(None
         elif not sites:
             text = render(lang, "nosite")
         elif intent == "risk":
-            parts = []
-            for s in sites[:3]:
-                parts.append(render(lang, "risk", name=s.name, level=s.risk_level, score=s.risk_score))
-            worst = sites[0].risk_level
-            parts.append(render(lang, "ok" if worst == "green" else "act"))
+            parts = [render(lang, "risk", name=s.name, level=s.risk_level, score=s.risk_score) for s in sites[:3]]
+            parts.append(render(lang, "ok" if sites[0].risk_level == "green" else "act"))
             text = " ".join(parts)
         elif intent == "mortality":
             s = sites[0]
             s.context = {**(s.context or {}), "mortality_reported": True}
             r = recompute_site_risk(db, s)
-            audit(db, user, "report_mortality", "site", s.id, channel=body.channel)
+            audit(db, user, "report_mortality", "site", s.id, channel=channel)
             text = render(lang, "mortality", name=s.name, level=r.level, score=r.score)
         else:  # plan
             s = sites[0]
@@ -95,10 +87,32 @@ def inbound(body: InboundIn, x_sentinya_webhook_secret: str | None = Header(None
         translated = llm.complete(f"Traduis fidèlement ce message en {lang} (code ISO 639), sans rien ajouter.", text, 300)
         if translated:
             text = translated
-    text = fit(text, body.channel)
-    _log(db, user, "out", body.channel, body.from_, lang, text, intent)
+    text = fit(text, channel)
+    _log(db, user, "out", channel, phone, lang, text, intent)
     db.commit()
-    return {"to": body.from_, "channel": body.channel, "language": lang, "intent": intent, "reply": text}
+    return {"to": phone, "channel": channel, "language": lang, "intent": intent, "reply": text}
+
+
+@router.post("/inbound")
+def inbound(body: InboundIn, x_sentinya_webhook_secret: str | None = Header(None), db: Session = Depends(get_db)):
+    secret = get_settings().messaging_webhook_secret
+    if not secret or not x_sentinya_webhook_secret or not hmac.compare_digest(secret, x_sentinya_webhook_secret):
+        raise HTTPException(401, "Signature du fournisseur invalide")
+    return handle_message(db, body.channel, body.from_, body.text, body.language)
+
+
+class SimulateIn(BaseModel):
+    channel: str = Field(default="whatsapp", pattern="^(whatsapp|sms|voice)$")
+    text: str = Field(min_length=1, max_length=2000)
+    language: str | None = None
+
+
+@router.post("/simulate")
+def simulate(body: SimulateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Simulateur intégré à l'interface : envoie le message comme s'il venait du téléphone de l'utilisateur."""
+    if not user.phone:
+        raise HTTPException(400, "Enregistrez d'abord votre numéro de téléphone")
+    return handle_message(db, body.channel, user.phone, body.text, body.language)
 
 
 @router.get("/logs")

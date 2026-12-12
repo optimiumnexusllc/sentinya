@@ -30,6 +30,7 @@ class UserOut(ORM):
     role: str
     org_id: int | None
     locale: str
+    phone: str | None = None
 
 
 class UserCreate(BaseModel):

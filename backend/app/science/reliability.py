@@ -108,8 +108,19 @@ def compute_reliability(qc: dict | None, detections: list[dict], benchmark: Benc
     return Reliability(score=score, grade=_grade(score), factors=factors, advice=advice)
 
 
+def _normalize(value):
+    """Forme canonique indépendante du langage : 10.0 et 10 s'écrivent pareil (JavaScript ne les distingue pas)."""
+    if isinstance(value, dict):
+        return {k: _normalize(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_normalize(v) for v in value]
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
+
+
 def sign_manifest(manifest: dict, secret: str) -> str:
-    canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    canonical = json.dumps(_normalize(manifest), sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
     return hmac.new(secret.encode(), canonical.encode(), hashlib.sha256).hexdigest()
 
 

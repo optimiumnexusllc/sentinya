@@ -78,6 +78,21 @@ def add_node(body: NodeIn, user: User = Depends(require_platform_admin), db: Ses
     return {"id": n.id}
 
 
+class NodeUpdate(BaseModel):
+    enabled: bool
+
+
+@router.patch("/nodes/{node_id}")
+def update_node(node_id: int, body: NodeUpdate, user: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    n = db.get(FederatedNode, node_id)
+    if not n:
+        raise HTTPException(404, "Introuvable")
+    n.enabled = body.enabled
+    audit(db, user, "update_node", "federated_node", n.id, enabled=body.enabled)
+    db.commit()
+    return {"id": n.id, "enabled": n.enabled}
+
+
 @router.get("/nodes")
 def list_nodes(user: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     return [{"id": n.id, "name": n.name, "region": n.region, "url": n.url, "enabled": n.enabled,
@@ -104,8 +119,10 @@ def fanout(body: QueryIn, user: User = Depends(require_platform_admin), db: Sess
             results.append(_post(f"{n.url.rstrip('/')}/api/federation/query", payload,
                                  {"X-Federation-Signature": sig, "X-Federation-Timestamp": str(ts)}))
             n.last_seen_at = datetime.now(timezone.utc)
-        except Exception as exc:  # un nœud indisponible ne bloque pas les autres
-            errors.append({"node": n.name, "error": str(exc)[:200]})
+        except httpx.HTTPStatusError as exc:  # un nœud indisponible ne bloque pas les autres
+            errors.append({"node": n.name, "error": f"injoignable (réponse HTTP {exc.response.status_code})"})
+        except Exception as exc:
+            errors.append({"node": n.name, "error": f"injoignable ({type(exc).__name__})"})
     audit(db, user, "federated_query", "federation", None, query=body.query, nodes=len(results))
     db.commit()
     return {**merge(results), "errors": errors}

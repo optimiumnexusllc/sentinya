@@ -3,24 +3,29 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, getToken, setToken } from "@/lib/api";
+import { Icon, Logo } from "@/components/icons";
 
 type Me = { id: number; email: string; full_name: string; role: string; org_id: number | null };
 
-const NAV = [
-  { href: "/dashboard", label: "Tableau de bord" },
-  { href: "/agent", label: "Assistant IA" },
-  { href: "/samples", label: "Échantillons" },
-  { href: "/analyses", label: "Analyses" },
-  { href: "/surveillance", label: "Surveillance" },
-  { href: "/breeding", label: "Sélection génétique" },
-  { href: "/data", label: "Données" },
-  { href: "/admin", label: "Console d'administration" },
+const GROUPS: { title: string; items: [string, string, string][] }[] = [
+  { title: "Pilotage", items: [["/dashboard", "Tableau de bord", "dashboard"], ["/agent", "Assistant IA", "agent"]] },
+  { title: "Terrain", items: [["/samples", "Échantillons", "samples"], ["/analyses", "Analyses et fiabilité", "analyses"],
+    ["/edge", "Agent hors ligne", "edge"], ["/messaging", "WhatsApp, SMS, voix", "messaging"]] },
+  { title: "Santé animale", items: [["/surveillance", "Surveillance", "surveillance"], ["/declarations", "Déclarations", "declarations"],
+    ["/onehealth", "Réseau One Health", "onehealth"], ["/insurance", "Assurance et financement", "insurance"]] },
+  { title: "Génétique", items: [["/breeding", "Sélection et résistance", "breeding"]] },
+  { title: "Données et écosystème", items: [["/data", "Données et passeports", "data"], ["/marketplace", "Pipelines et agents", "marketplace"],
+    ["/federation", "Souveraineté", "federation"]] },
+  { title: "Administration", items: [["/admin", "Console", "admin"]] },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
+  const [node, setNode] = useState<any>(null);
+  const [ai, setAi] = useState<any>(null);
+  const [now, setNow] = useState<string>("");
 
   useEffect(() => {
     if (!getToken()) {
@@ -28,33 +33,72 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       return;
     }
     api<Me>("/auth/me").then(setMe).catch(() => router.replace("/login"));
+    api("/federation/status").then(setNode).catch(() => {});
+    api("/agents").then(setAi).catch(() => {});
+    const t = setInterval(() => setNow(new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })), 1000);
+    return () => clearInterval(t);
   }, [router]);
 
-  if (!me) return <div className="p-10 text-sm text-ink-400">Chargement…</div>;
-  const nav = me.org_id ? NAV : NAV.filter((n) => n.href === "/admin");
+  if (!me) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="relative h-16 w-16"><Logo className="h-16 w-16 animate-float" /></div>
+      </div>
+    );
+  }
+  const groups = me.org_id ? GROUPS : GROUPS.filter((g) => g.title === "Administration" || g.title === "Données et écosystème");
 
   return (
     <div className="flex min-h-screen">
-      <aside className="flex w-60 shrink-0 flex-col bg-brand-900 text-brand-50">
-        <div className="px-5 py-5">
-          <div className="text-lg font-semibold">Sentinya</div>
-          <div className="text-xs text-brand-100/70">Intelligence du vivant</div>
-        </div>
-        <nav className="flex-1 space-y-0.5 px-3">
-          {nav.map((n) => (
-            <Link key={n.href} href={n.href}
-              className={`block rounded-lg px-3 py-2 text-sm ${pathname.startsWith(n.href) ? "bg-brand-700 text-white" : "text-brand-100 hover:bg-brand-700/50"}`}>
-              {n.label}
-            </Link>
+      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-white/[0.06] bg-void-900/70 backdrop-blur-xl">
+        <Link href="/dashboard" className="flex items-center gap-3 px-5 py-5">
+          <Logo className="h-9 w-9" />
+          <div>
+            <div className="font-display text-lg font-semibold tracking-tight text-white">Sentinya</div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-neon">Life intelligence</div>
+          </div>
+        </Link>
+        <nav className="flex-1 space-y-3 overflow-y-auto px-3 pb-3">
+          {groups.map((g) => (
+            <div key={g.title}>
+              <div className="px-3 pb-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-600">{g.title}</div>
+              {g.items.map(([href, label, icon]) => {
+                const active = pathname.startsWith(href);
+                return (
+                  <Link key={href} href={href}
+                    className={`group relative flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition ${active
+                      ? "bg-gradient-to-r from-neon/15 to-transparent text-white" : "text-ink-400 hover:bg-white/[0.04] hover:text-white"}`}>
+                    {active && <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-neon shadow-glow" />}
+                    <Icon name={icon} className={`h-4 w-4 ${active ? "text-neon" : "text-ink-600 group-hover:text-ink-200"}`} />
+                    {label}
+                  </Link>
+                );
+              })}
+            </div>
           ))}
         </nav>
-        <div className="border-t border-brand-700 px-5 py-4 text-xs">
-          <div className="font-medium">{me.full_name || me.email}</div>
-          <div className="text-brand-100/70">{me.role}</div>
-          <button className="mt-2 text-brand-100 underline" onClick={() => { setToken(null); router.push("/login"); }}>Se déconnecter</button>
+        <div className="border-t border-white/[0.06] px-5 py-4 text-xs">
+          <div className="font-medium text-white">{me.full_name || me.email}</div>
+          <div className="font-mono text-[10px] uppercase tracking-widest text-ink-600">{me.role}</div>
+          <button className="mt-2 text-ink-400 underline-offset-4 hover:text-neon hover:underline" onClick={() => { setToken(null); router.push("/login"); }}>
+            Se déconnecter
+          </button>
         </div>
       </aside>
-      <main className="flex-1 overflow-x-auto p-8">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.06] bg-void-950/60 px-8 py-3 backdrop-blur-xl">
+          <div className="flex items-center gap-2">
+            <span className="chip"><span className="relative flex h-2 w-2"><span className="absolute h-full w-full rounded-full bg-neon animate-pulse-ring" /><span className="relative h-2 w-2 rounded-full bg-neon" /></span>Plateforme en ligne</span>
+            {node && <span className="chip">Nœud <b className="text-white">{node.node_id}</b> · région {node.region}</span>}
+            {ai && <span className="chip">IA {ai.llm_enabled ? <b className="text-neon">{ai.model}</b> : <b className="text-white">mode hors ligne</b>} · {ai.agents?.length} agents</span>}
+          </div>
+          <div className="font-mono text-xs text-ink-400">{now}</div>
+        </header>
+        <main className="relative flex-1 px-8 py-8">
+          <div className="grid-bg pointer-events-none absolute inset-0 -z-10" />
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

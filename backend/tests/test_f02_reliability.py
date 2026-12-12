@@ -56,3 +56,11 @@ def test_certificate_end_to_end(client):
     assert not client.post("/api/certificates/verify", headers=h, json=cert).json()["valid"]
     assert client.post("/api/admin/benchmarks", headers=h, json={
         "pipeline_key": "x", "pipeline_version": "1", "true_pos": 1, "false_neg": 0, "true_neg": 1, "false_pos": 0}).status_code == 403
+
+
+def test_signature_survives_javascript_round_trip():
+    """Un navigateur relit 10.0 comme 10 : le certificat doit rester valide après ce passage."""
+    m = {"reliability": {"factors": [{"points": 10.0, "max": 10}], "score": 86.9}, "results": [{"confidence": 1.0}]}
+    sig = sign_manifest(m, "s")
+    js_like = {"reliability": {"factors": [{"points": 10, "max": 10}], "score": 86.9}, "results": [{"confidence": 1}]}
+    assert verify_manifest(js_like, sig, "s")

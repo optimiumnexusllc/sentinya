@@ -40,6 +40,7 @@ export default function AgentPage() {
   return (
     <div className="mx-auto flex h-[calc(100vh-4rem)] max-w-4xl flex-col">
       <div className="mb-4">
+        <div className="kicker mb-2">9 agents · orchestrateur</div>
         <h1 className="h1">Assistant IA</h1>
         <p className="text-sm text-ink-600">
           {info.data?.agents?.length ?? "…"} agents spécialisés · mode {info.data?.llm_enabled ? `IA (${info.data.model})` : "hors ligne (règles)"} ·
@@ -54,10 +55,10 @@ export default function AgentPage() {
         )}
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
-            <div className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm ${m.role === "user" ? "bg-brand-500 text-white" : "bg-slate-100"}`}>
-              {m.agent && <div className="mb-1 text-xs font-medium text-brand-700">{titles[m.agent] || m.agent}{m.mode === "llm" ? " · IA" : ""}</div>}
+            <div className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm ${m.role === "user" ? "rounded-br-sm bg-gradient-to-r from-neon to-cyan-glow text-void-950" : "rounded-bl-sm border border-white/10 bg-white/[0.05] text-ink-50"}`}>
+              {m.agent && <div className="mb-1 text-xs font-medium text-neon">{titles[m.agent] || m.agent}{m.mode === "llm" ? " · IA" : ""}</div>}
               {m.text}
-              {m.needs_human && <div className="mt-2 rounded bg-amber-100 px-2 py-1 text-xs text-amber-800">Transmis pour validation humaine</div>}
+              {m.needs_human && <div className="mt-2 rounded border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-xs text-amber-200">Transmis pour validation humaine</div>}
               {m.steps && <details className="mt-2 text-xs text-ink-400"><summary>Étapes de l'agent</summary>{m.steps.map((s, j) => <div key={j}>{JSON.stringify(s)}</div>)}</details>}
             </div>
           </div>

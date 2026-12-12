@@ -80,3 +80,13 @@ def risk_map(user: User = Depends(get_current_user), db: Session = Depends(get_d
             for s in sites
         ],
     }
+
+
+@router.get("/sites/{site_id}/history")
+def site_history(site_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Historique du score de risque (F8) pour les courbes de tendance."""
+    from app.models_features import RiskSnapshot
+
+    get_owned(db, Site, site_id, user)
+    rows = db.scalars(select(RiskSnapshot).where(RiskSnapshot.site_id == site_id).order_by(RiskSnapshot.at).limit(500))
+    return [{"at": r.at, "score": r.score, "level": r.level} for r in rows]

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox } from "@/components/ui";
+import ResistancePanel from "@/components/ResistancePanel";
 
 export default function BreedingPage() {
   const animals = useApi<any[]>("/breeding/animals");
@@ -39,7 +40,7 @@ export default function BreedingPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="h1">Sélection génétique</h1>
+      <div><div className="kicker mb-2">Génétique · fonctionnalité 5</div><h1 className="h1">Sélection et résistance aux maladies</h1><p className="mt-1.5 text-sm text-ink-400">Consanguinité, parenté génomique, accouplements, et sélection des reproducteurs dont la descendance résiste aux maladies détectées par la surveillance.</p></div>
       <ErrorBox error={error} />
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card lg:col-span-2">
@@ -53,7 +54,7 @@ export default function BreedingPage() {
               <tr key={a.id}><td className="font-medium">{a.tag}</td><td>{a.sex}</td><td>{tag[a.sire_id] || "—"}</td><td>{tag[a.dam_id] || "—"}</td>
                 <td className="text-xs">{Object.entries(a.traits || {}).map(([k, v]) => `${k}: ${v}`).join(", ")}</td>
                 <td>{a.genotype ? "Oui" : "Non"}</td>
-                <td className={fOf[a.id] > 0.0625 ? "font-medium text-red-700" : ""}>{((fOf[a.id] || 0) * 100).toFixed(1)} %</td></tr>
+                <td className={fOf[a.id] > 0.0625 ? "font-medium text-rose-300" : ""}>{((fOf[a.id] || 0) * 100).toFixed(1)} %</td></tr>
             ))}</tbody>
           </table>
           {!list.length && <Empty>Aucun animal enregistré.</Empty>}
@@ -97,6 +98,7 @@ export default function BreedingPage() {
           </>
         )}
       </section>
+      <ResistancePanel traits={traits} />
     </div>
   );
 }

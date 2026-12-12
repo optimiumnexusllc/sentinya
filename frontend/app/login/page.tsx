@@ -2,6 +2,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, login, setToken } from "@/lib/api";
+import { Logo } from "@/components/icons";
+
+const FEATURES = [
+  ["Agent hors ligne", "Analyse à côté du séquenceur, sans Internet"],
+  ["Fiabilité certifiée", "Chaque résultat noté, signé, rejouable"],
+  ["Réseau One Health", "Alerte précoce régionale anonymisée"],
+  ["WhatsApp, SMS, voix", "En français, anglais, swahili, haoussa…"],
+  ["Passeport de données", "Consentement tracé, contributeurs payés"],
+  ["Souveraineté", "Les données restent dans leur pays"],
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,10 +27,7 @@ export default function LoginPage() {
     setError(null);
     try {
       if (mode === "login") await login(form.email, form.password);
-      else {
-        const r = await api<{ access_token: string }>("/auth/register", { method: "POST", json: form });
-        setToken(r.access_token);
-      }
+      else setToken((await api<{ access_token: string }>("/auth/register", { method: "POST", json: form })).access_token);
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.message);
@@ -30,38 +37,62 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-900 to-brand-600 p-6">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
-        <div className="mb-6">
-          <div className="text-2xl font-semibold text-brand-700">Sentinya</div>
-          <div className="text-sm text-ink-600">The early-warning intelligence for life</div>
-        </div>
-        <form onSubmit={submit} className="space-y-3">
-          {mode === "register" && (
-            <>
-              <div><label className="label">Organisation</label><input className="input" required value={form.organization_name} onChange={set("organization_name")} /></div>
-              <div className="grid grid-cols-2 gap-3">
-                <div><label className="label">Type</label>
-                  <select className="input" value={form.organization_kind} onChange={set("organization_kind")}>
-                    <option value="laboratory">Laboratoire</option><option value="farm">Élevage</option>
-                    <option value="cooperative">Coopérative</option><option value="public_health">Santé publique</option>
-                    <option value="company">Entreprise</option>
-                  </select></div>
-                <div><label className="label">Pays (code ISO)</label><input className="input" maxLength={2} value={form.country} onChange={set("country")} /></div>
+    <main className="relative grid min-h-screen overflow-hidden lg:grid-cols-[1.15fr_1fr]">
+      <div className="grid-bg pointer-events-none absolute inset-0" />
+      <section className="relative hidden flex-col justify-between p-12 lg:flex">
+        <div className="flex items-center gap-3"><Logo className="h-10 w-10" /><span className="font-display text-xl font-semibold">Sentinya</span></div>
+        <div className="relative">
+          <div className="absolute -left-16 -top-24 h-80 w-80 rounded-full bg-neon/20 blur-3xl" />
+          <div className="absolute left-40 top-10 h-72 w-72 rounded-full bg-violet-glow/20 blur-3xl" />
+          <div className="kicker relative mb-4">Plateforme agentique de bioinformatique</div>
+          <h1 className="relative font-display text-6xl font-semibold leading-[1.02] tracking-tight">
+            The early-warning<br /><span className="gradient-text">intelligence for life.</span>
+          </h1>
+          <p className="relative mt-5 max-w-xl text-lg text-ink-200">
+            De l&apos;échantillon à la décision : surveillance des élevages, sélection génétique et données biologiques de confiance, pilotées par des agents IA sous contrôle humain.
+          </p>
+          <div className="relative mt-10 grid max-w-2xl grid-cols-2 gap-3">
+            {FEATURES.map(([t, d], i) => (
+              <div key={t} className="card !p-4" style={{ animationDelay: `${i * 80}ms` }}>
+                <div className="text-sm font-semibold text-white">{t}</div>
+                <div className="text-xs text-ink-400">{d}</div>
               </div>
-              <div><label className="label">Nom complet</label><input className="input" required value={form.full_name} onChange={set("full_name")} /></div>
-            </>
-          )}
-          <div><label className="label">E-mail</label><input className="input" type="email" required value={form.email} onChange={set("email")} /></div>
-          <div><label className="label">Mot de passe</label><input className="input" type="password" required minLength={8} value={form.password} onChange={set("password")} /></div>
-          {error && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-          <button className="btn w-full" disabled={busy}>{mode === "login" ? "Se connecter" : "Créer mon espace"}</button>
-        </form>
-        <button className="mt-4 text-sm text-brand-600 hover:underline" onClick={() => setMode(mode === "login" ? "register" : "login")}>
-          {mode === "login" ? "Créer un compte" : "J'ai déjà un compte"}
-        </button>
-        <p className="mt-6 text-xs text-ink-400">Démo : demo@sentinya.io / Demo2026! (après `python -m app.seed`)</p>
-      </div>
+            ))}
+          </div>
+        </div>
+        <div className="mono">© OPTIMIUM NEXUS LLC · Sentinya</div>
+      </section>
+      <section className="relative flex items-center justify-center p-6">
+        <div className="card-glow w-full max-w-md !p-8">
+          <div className="mb-6 lg:hidden"><Logo className="h-10 w-10" /></div>
+          <div className="kicker mb-2">{mode === "login" ? "Connexion" : "Nouvel espace"}</div>
+          <h2 className="mb-6 font-display text-2xl font-semibold">{mode === "login" ? "Bon retour parmi nous" : "Créer votre organisation"}</h2>
+          <form onSubmit={submit} className="space-y-3">
+            {mode === "register" && (
+              <>
+                <div><label className="label">Organisation</label><input className="input" required value={form.organization_name} onChange={set("organization_name")} /></div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div><label className="label">Type</label>
+                    <select className="input" value={form.organization_kind} onChange={set("organization_kind")}>
+                      <option value="laboratory">Laboratoire</option><option value="farm">Élevage</option><option value="cooperative">Coopérative</option>
+                      <option value="public_health">Santé publique</option><option value="company">Entreprise</option>
+                    </select></div>
+                  <div><label className="label">Pays (ISO)</label><input className="input" maxLength={2} value={form.country} onChange={set("country")} /></div>
+                </div>
+                <div><label className="label">Nom complet</label><input className="input" required value={form.full_name} onChange={set("full_name")} /></div>
+              </>
+            )}
+            <div><label className="label">E-mail</label><input className="input" type="email" required value={form.email} onChange={set("email")} /></div>
+            <div><label className="label">Mot de passe</label><input className="input" type="password" required minLength={8} value={form.password} onChange={set("password")} /></div>
+            {error && <p className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-2 text-sm text-rose-200">{error}</p>}
+            <button className="btn w-full !py-2.5" disabled={busy}>{busy ? "Connexion…" : mode === "login" ? "Se connecter" : "Créer mon espace"}</button>
+          </form>
+          <button className="mt-4 text-sm text-neon hover:underline" onClick={() => setMode(mode === "login" ? "register" : "login")}>
+            {mode === "login" ? "Créer un compte" : "J'ai déjà un compte"}
+          </button>
+          <p className="mt-6 border-t border-white/[0.06] pt-4 font-mono text-[11px] text-ink-600">Démo : demo@sentinya.io · vet@sentinya.io · admin@sentinya.io — Demo2026!</p>
+        </div>
+      </section>
     </main>
   );
 }

@@ -28,7 +28,7 @@ export default function SurveillancePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="h1">Surveillance des élevages</h1>
+      <div><div className="kicker mb-2">Santé animale</div><h1 className="h1">Surveillance des élevages</h1><p className="mt-1.5 text-sm text-ink-400">Score de risque par site, alertes et conduite à tenir ; les maladies réglementées passent toujours par un vétérinaire.</p></div>
       <ErrorBox error={error} />
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card lg:col-span-2">
@@ -38,7 +38,7 @@ export default function SurveillancePage() {
             <tbody>
               {(sites.data || []).map((s) => (
                 <tr key={s.id}>
-                  <td><button className="font-medium text-brand-700 hover:underline" onClick={async () => setRisk(await api(`/surveillance/sites/${s.id}/risk`))}>{s.name}</button></td>
+                  <td><button className="font-medium text-neon hover:underline" onClick={async () => setRisk(await api(`/surveillance/sites/${s.id}/risk`))}>{s.name}</button></td>
                   <td>{s.species}</td><td><Badge level={s.risk_level} /></td><td>{s.risk_score}/100</td>
                   <td className="space-x-1">
                     <button className="btn-ghost text-xs" onClick={() => report(s.id, "mortality_reported", !s.context?.mortality_reported)}>{s.context?.mortality_reported ? "✓ " : ""}Mortalité</button>
@@ -87,7 +87,7 @@ export default function SurveillancePage() {
         <table className="table">
           <thead><tr><th>Niveau</th><th>Alerte</th><th>Statut</th><th>Recommandations</th></tr></thead>
           <tbody>{(alerts.data || []).map((a) => (
-            <tr key={a.id}><td><Badge level={a.level} /></td><td>{a.title}{a.notifiable && <div className="text-xs text-red-700">Maladie réglementée suspectée : confirmation par laboratoire agréé</div>}</td>
+            <tr key={a.id}><td><Badge level={a.level} /></td><td>{a.title}{a.notifiable && <div className="text-xs text-rose-300">Maladie réglementée suspectée : confirmation par laboratoire agréé</div>}</td>
               <td><Status value={a.status} /></td><td className="text-xs text-ink-600">{a.recommendations?.[0]}</td></tr>
           ))}</tbody>
         </table>

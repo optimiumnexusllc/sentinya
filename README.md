@@ -11,8 +11,8 @@ les élevages, les coopératives et les entreprises qui entraînent des modèles
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
 ![Nextflow](https://img.shields.io/badge/Nextflow-pipelines-0DC09D)
-![Tests](https://img.shields.io/badge/tests-17%20r%C3%A9ussis-1f8a70)
-![Statut](https://img.shields.io/badge/statut-MVP%20v0.1-orange)
+![Tests](https://img.shields.io/badge/tests-41%20r%C3%A9ussis-1f8a70)
+![Statut](https://img.shields.io/badge/statut-v0.2-blue)
 
 ![Tableau de bord Sentinya](docs/screenshots/dashboard.png)
 
@@ -57,47 +57,59 @@ Sentinya met un **bioinformaticien IA** à disposition de ceux qui n'en ont pas,
 | Module | Ce qu'il fait |
 | --- | --- |
 | Comptes et organisations | Multi-organisations isolées, rôles (propriétaire, vétérinaire, éleveur, scientifique…), jetons JWT |
-| Échantillons | Métadonnées, géolocalisation, consentement, référence d'autorisation d'accès |
-| Contrôle qualité | Dépôt FASTQ (brut ou gzip) et calcul immédiat : lectures, N50, qualité Phred, GC, verdict |
-| Analyses | Catalogue de pipelines validés (panel de pathogènes, 16S, barcoding, génotypage), file d'exécution, réception des résultats |
-| Validation humaine | Files de décisions pour les alertes, publications et licences |
-| Audit | Journal de chaque action (qui, quoi, quand) |
+| Échantillons | Métadonnées, géolocalisation, consentement (révocable), autorisation d'accès Nagoya |
+| Contrôle qualité | Dépôt FASTQ (brut ou gzip) : lectures, N50, qualité Phred, GC, verdict, empreinte SHA-256 du fichier brut |
+| Analyses | Pipelines validés (panel de pathogènes, 16S, barcoding, génotypage), file d'exécution, retour des résultats |
+| Surveillance | Score de risque 0-100 par site, historique, alertes, plans de prélèvement, carte |
+| Sélection génétique | Consanguinité (Henderson), parenté génomique (VanRaden), plans d'accouplement |
+| Données | Jeux de données conformes par niche, revue de biosécurité, catalogue, licences |
+| Validation humaine et audit | Files de décisions pour alertes, publications, licences ; journal de chaque action |
 
-### Métier 1 : surveillance des élevages
+### Les 10 fonctionnalités qui rendent Sentinya unique
 
-- Plans de prélèvement environnemental par espèce (eau, air, surfaces, sédiments), adaptés à la saison et aux foyers proches.
-- **Score de risque 0-100 par site**, combinant détections, tendance entre analyses et contexte (mortalité, foyers).
-- Une maladie réglementée ne reste **jamais en vert** et déclenche une validation par un vétérinaire.
-- Conduite à tenir immédiate et carte GeoJSON des sites.
-
-### Métier 2 : sélection génétique pour petits éleveurs
-
-- Généalogie et **coefficients de consanguinité** (méthode tabulaire de Henderson).
-- **Parenté génomique** à partir de marqueurs SNP (matrice de VanRaden).
-- Valeurs génétiques et **plans d'accouplement** qui maximisent le progrès en excluant les couples trop apparentés.
-
-### Métier 3 : place de marché de données
-
-- Constitution de jeux de données par niche (sols européens, espèces marines, plantes médicinales, aquaculture…).
-- **Filtre de conformité automatique** : consentement, géolocalisation, autorisation Nagoya, aucune donnée humaine.
-- Revue de biosécurité obligatoire, catalogue public, demandes de licence, **part de revenus pour les contributeurs**.
+| # | Fonctionnalité | Ce qui est livré |
+| --- | --- | --- |
+| 1 | **Agent embarqué hors ligne** | `edge/sentinya_edge.py` : QC, détections, risque et rapport sur un portable sans Internet ; file locale SQLite ; synchronisation idempotente avec clé de poste |
+| 2 | **Fiabilité certifiable** | Note A-D expliquée (qualité, performance sur témoins de référence, force des preuves, pipeline validé) ; certificat signé HMAC, vérifiable et rejouable |
+| 3 | **Réseau One Health** | Signaux de plusieurs organisations (élevages, faune, environnement) agrégés par cellule géographique avec k-anonymat ; consentement par organisation |
+| 4 | **Accès multilingue WhatsApp / SMS / voix** | Webhook sécurisé, réponses en français, anglais, swahili, haoussa ; dioula et wolof détectés et traduits en mode IA ; simulateur intégré |
+| 5 | **Sélection pour la résistance** | Événements sanitaires, test sur descendance, précision, index de sélection combinant résistance et production, accouplements selon l'index |
+| 6 | **Passeport de données** | Chaîne d'événements hachée (collecte, analyse, inclusion, licence) ; partage des revenus et versements mobile money aux contributeurs |
+| 7 | **Déclarations officielles pré-remplies** | Brouillon créé à la confirmation d'une alerte réglementée ; champs requis signalés ; signature réservée au vétérinaire ; export |
+| 8 | **Assurance paramétrique et financement** | Polices à déclencheur objectif (niveau de risque pendant N jours), indemnisation calculée et transmise ; score de biosécurité 0-1000 pour les prêteurs |
+| 9 | **Place de marché de pipelines et d'agents** | Laboratoires et fabricants de kits publient, l'équipe valide, les clients installent et lancent ; rémunération des éditeurs (70 %) |
+| 10 | **Déploiement souverain et fédéré** | Résidence des données par région (HTTP 451), requêtes signées HMAC avec anti-rejeu, agrégats k-anonymes, fusion tolérante aux nœuds injoignables |
 
 ## Captures d'écran
 
-| Assistant IA | Surveillance des élevages |
+Interface sombre, en verre dépoli, avec compteurs animés, jauges et indicateurs en temps réel.
+
+| Tableau de bord | Assistant IA |
 | --- | --- |
-| ![Assistant IA](docs/screenshots/agent.png) | ![Surveillance](docs/screenshots/surveillance.png) |
-| **Analyses et détections** | **Sélection génétique** |
-| ![Analyses](docs/screenshots/analyses.png) | ![Sélection génétique](docs/screenshots/breeding.png) |
-| **Place de marché de données** | **Console d'administration** |
-| ![Données](docs/screenshots/data.png) | ![Console d'administration](docs/screenshots/admin.png) |
+| ![Tableau de bord](docs/screenshots/dashboard.png) | ![Assistant IA](docs/screenshots/agent.png) |
+| **1 · Agent hors ligne** | **2 · Analyses et fiabilité certifiable** |
+| ![Agent hors ligne](docs/screenshots/edge.png) | ![Analyses](docs/screenshots/analyses.png) |
+| **3 · Réseau One Health** | **4 · WhatsApp, SMS, voix** |
+| ![One Health](docs/screenshots/onehealth.png) | ![Messagerie](docs/screenshots/messaging.png) |
+| **5 · Sélection et résistance** | **6 · Données, passeports et revenus** |
+| ![Sélection](docs/screenshots/breeding.png) | ![Données](docs/screenshots/data.png) |
+| **7 · Déclarations officielles** | **8 · Assurance et financement** |
+| ![Déclarations](docs/screenshots/declarations.png) | ![Assurance](docs/screenshots/insurance.png) |
+| **9 · Place de marché de pipelines** | **10 · Souveraineté et fédération** |
+| ![Place de marché](docs/screenshots/marketplace.png) | ![Fédération](docs/screenshots/federation-admin.png) |
+| **Surveillance des élevages** | **Console d'administration** |
+| ![Surveillance](docs/screenshots/surveillance.png) | ![Console](docs/screenshots/admin.png) |
 
 <details>
-<summary>Écran de connexion</summary>
+<summary>Autres écrans : connexion, échantillons</summary>
 
 ![Connexion](docs/screenshots/login.png)
+![Échantillons](docs/screenshots/samples.png)
 
 </details>
+
+> Les nœuds partenaires de la démonstration (Sénégal, Kenya) ont des adresses fictives : la capture montre
+> volontairement qu'un nœud injoignable n'empêche pas la requête fédérée d'aboutir.
 
 ## Architecture
 
@@ -109,7 +121,10 @@ flowchart TB
         SEL["Sélection"]
         DATA["Place de marché"]
         ADMIN["Console d'administration"]
+        MSG["WhatsApp / SMS / voix"]
     end
+    EDGE["Agent embarqué hors ligne"] -->|synchronisation| API
+    NODES["Nœuds fédérés partenaires"] <-->|HMAC, agrégats| API
     API["API FastAPI : authentification, rôles, audit"]
     subgraph AG["Orchestrateur et 9 agents IA"]
         ORCH["Orchestrateur"]
@@ -117,13 +132,17 @@ flowchart TB
     subgraph MET["Métiers"]
         M1["Surveillance"]
         M2["Sélection génétique"]
-        M3["Données et licences"]
+        M3["Données, passeports, revenus"]
+        M4["One Health, déclarations, assurance"]
+        M5["Place de marché, fédération"]
     end
     subgraph SCI["Moteurs scientifiques"]
         QC["Contrôle qualité FASTQ"]
         RISK["Score de risque"]
         GEN["Génétique"]
         COMP["Conformité"]
+        REL["Fiabilité et certificats"]
+        RES["Résistance et index"]
     end
     DB[("PostgreSQL / SQLite")]
     PIPE["Pipelines Nextflow"]
@@ -145,6 +164,7 @@ flowchart TB
 | `backend/app/pipelines` | Catalogue des pipelines autorisés |
 | `frontend/app` | Interface Next.js |
 | `pipelines/` | Workflows Nextflow et conversion des résultats |
+| `edge/` | Agent embarqué hors ligne (CLI) |
 
 Plus de détails : [docs/architecture.md](docs/architecture.md).
 
@@ -219,6 +239,10 @@ Toutes les variables sont préfixées par `SENTINYA_` (voir [.env.example](.env.
 | `SENTINYA_STORAGE_DIR` | Stockage des fichiers bruts | `./storage` |
 | `SENTINYA_MAX_UPLOAD_MB` | Taille maximale d'un dépôt | `512` |
 | `SENTINYA_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | Compte administrateur créé au démarrage | vide |
+| `SENTINYA_MESSAGING_WEBHOOK_SECRET` | Secret de la passerelle WhatsApp / SMS / voix | vide (webhook désactivé) |
+| `SENTINYA_NODE_ID` / `SENTINYA_NODE_REGION` | Identité et région de ce nœud | `sentinya-main` / `any` |
+| `SENTINYA_ENFORCE_RESIDENCY` | Refuse les données hébergées dans une autre région | `false` |
+| `SENTINYA_FEDERATION_SECRET` | Secret HMAC partagé entre nœuds | vide (fédération désactivée) |
 
 ## API
 
@@ -230,10 +254,18 @@ Documentation interactive : `http://localhost:8000/docs`.
 | `/api/samples` | créer, lister, `POST /{id}/reads` (dépôt FASTQ + contrôle qualité) |
 | `/api/analyses` | mettre en file, lister, détections, `POST /{id}/results` (retour des pipelines) |
 | `/api/surveillance` | `sites`, `sites/{id}/risk`, `sites/{id}/context`, `alerts`, `sampling-plan`, `map` |
-| `/api/breeding` | `animals`, `animals/{id}/traits`, `inbreeding`, `matings` |
-| `/api/datahub` | `datasets`, `datasets/{id}/submit`, `catalog`, `catalog/{id}/license`, `licenses` |
+| `/api/breeding` | `animals`, `inbreeding`, `matings`, `health-events`, `resistance`, `index-matings` |
+| `/api/datahub` | `datasets`, `catalog`, `licenses`, `passport/{sample_id}`, `payouts` |
 | `/api/agents` | `chat`, liste des agents, `pipelines`, `history` |
-| `/api/admin` | `reviews`, `reviews/{id}/decide`, `audit`, `organizations`, `stats` |
+| `/api/admin` | `reviews`, `reviews/{id}/decide`, `audit`, `organizations`, `stats`, `benchmarks`, `payouts` |
+| `/api/edge` | `devices`, `sync` (idempotent, clé de poste) |
+| `/api/analyses/{id}/reliability`, `/certificate` | Note de fiabilité, certificat signé ; `/api/certificates/verify` |
+| `/api/onehealth` | `consent`, `regions`, `nearby` |
+| `/api/messaging` | `phone`, `inbound` (webhook), `simulate`, `logs` |
+| `/api/declarations` | lister, compléter, `sign` (vétérinaire), `export` |
+| `/api/insurance`, `/api/finance/score` | polices, `evaluate`, déclenchements, score de biosécurité |
+| `/api/marketplace` | `publications`, `catalog`, `install`, `run` |
+| `/api/federation` | `status`, `query`, `nodes`, `fanout` |
 
 Exemple : poser une question à l'assistant.
 
@@ -244,6 +276,17 @@ TOKEN=$(curl -s -X POST localhost:8000/api/auth/login \
 curl -s -X POST localhost:8000/api/agents/chat \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"message": "Quel est le risque de mes élevages ?"}' | jq .answer
+```
+
+### Agent embarqué hors ligne
+
+```bash
+# Sur le terrain, sans réseau
+python edge/sentinya_edge.py analyze --fastq run.fastq.gz --species poultry \
+  --classification classification.tsv --sample-code TERRAIN-001 --sample-type water
+python edge/sentinya_edge.py list
+# Dès que le réseau revient (sans doublon)
+python edge/sentinya_edge.py sync --api https://votre-serveur --token $TOKEN --device-id 1 --device-key edge_...
 ```
 
 ### Brancher un pipeline
@@ -274,12 +317,15 @@ Le score de risque du site, les alertes et les tâches de validation sont alors 
 ## Tests
 
 ```bash
-cd backend && pytest -q        # 17 tests : moteurs scientifiques et parcours API complets
+cd backend && pytest -q        # 41 tests : moteurs scientifiques, parcours API, une suite par fonctionnalité (F1 à F10)
 cd frontend && npm run build   # vérification des types et compilation
 ```
 
 Les tests couvrent notamment : statistiques FASTQ, règles de risque, consanguinité (cas pleins frères/sœurs : F = 0,25),
-parenté génomique, règles de conformité, isolation entre organisations, parcours surveillance, sélection et données.
+parenté génomique, règles de conformité, isolation entre organisations, synchronisation hors ligne sans doublon,
+signature et vérification des certificats, k-anonymat, webhook de messagerie, test sur descendance, intégrité de la chaîne
+des passeports, signature réservée au vétérinaire, déclencheurs d'assurance, validation des publications, anti-rejeu
+et résidence des données.
 La CI GitHub Actions les exécute à chaque modification.
 
 ## Feuille de route
@@ -292,18 +338,25 @@ La CI GitHub Actions les exécute à chaque modification.
 - [ ] Migrations Alembic, limitation de débit, supervision, sauvegardes.
 - [ ] Facturation Stripe (abonnements, crédits à l'usage, zones tarifaires).
 
-**Ce qui rendra Sentinya unique**
+**Livré en v0.2 : les 10 fonctionnalités différenciantes**
 
-- [ ] **Agent embarqué hors ligne** : analyse et interprétation sur un portable à côté du séquenceur, sans Internet.
-- [ ] **Score de fiabilité certifiable** pour chaque résultat, calibré sur des échantillons de référence et rejouable à l'identique.
-- [ ] **Réseau d'alerte précoce « One Health »** : signaux anonymisés agrégés entre élevages, faune et environnement, par région.
-- [ ] **Accès vocal multilingue** par WhatsApp, SMS et voix (français, anglais, dioula, wolof, swahili, haoussa…).
-- [ ] **Sélection pour la résistance aux maladies**, nourrie par les données de surveillance.
-- [ ] **Passeport de données** : consentement, origine et partage des revenus tracés jusqu'au contributeur, paiement mobile.
-- [ ] **Déclarations officielles pré-remplies**, signées par le vétérinaire.
-- [ ] **Assurance paramétrique** et financement des éleveurs déclenchés par les indicateurs de risque.
-- [ ] **Place de marché de pipelines et d'agents** publiés par des laboratoires et des fabricants de kits.
-- [ ] **Déploiement souverain et fédéré** : l'analyse va vers les données, pas l'inverse.
+- [x] Agent embarqué hors ligne
+- [x] Score de fiabilité certifiable
+- [x] Réseau d'alerte précoce One Health
+- [x] Accès multilingue par WhatsApp, SMS et voix
+- [x] Sélection pour la résistance aux maladies
+- [x] Passeport de données et partage des revenus
+- [x] Déclarations officielles pré-remplies
+- [x] Assurance paramétrique et financement
+- [x] Place de marché de pipelines et d'agents
+- [x] Déploiement souverain et fédéré
+
+**Étapes suivantes**
+
+- [ ] Brancher les vraies passerelles (WhatsApp Business, SMS, synthèse vocale) et le paiement mobile money.
+- [ ] Faire relire les messages en swahili, haoussa, dioula et wolof par des locuteurs natifs.
+- [ ] Signer des partenariats assureurs et services vétérinaires officiels pays par pays.
+- [ ] Empaqueter l'agent hors ligne (exécutable unique, Windows et Linux ARM).
 
 ## Structure du dépôt
 
@@ -315,12 +368,13 @@ sentinya/
 │   │   ├── agents/       orchestrateur et agents IA
 │   │   ├── core/         configuration, base, sécurité, audit
 │   │   ├── pipelines/    catalogue des pipelines validés
-│   │   ├── science/      QC FASTQ, risque, génétique, conformité
-│   │   ├── services/     surveillance, sélection, données
+│   │   ├── science/      QC, risque, génétique, conformité, fiabilité, résistance, fédération…
+│   │   ├── services/     surveillance, sélection, données, passeports, déclarations
 │   │   ├── models.py     modèle de données
 │   │   └── seed.py       données de démonstration
 │   └── tests/
 ├── frontend/             Next.js 15 + Tailwind
+├── edge/                 agent embarqué hors ligne
 ├── pipelines/            Nextflow (pathogen-panel) et scripts de retour
 ├── docs/                 architecture et captures d'écran
 ├── docker-compose.yml
