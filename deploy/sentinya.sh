@@ -17,7 +17,8 @@ set -Eeuo pipefail
 VERSION_SCRIPT="2.0.0"
 REPO_URL="${SENTINYA_REPO:-https://github.com/optimiumnexusllc/sentinya.git}"
 BRANCH="${SENTINYA_BRANCH:-main}"
-INSTALL_DIR="${SENTINYA_DIR:-/opt/sentinya}"
+DEFAULT_DIR="/opt/sentinya"
+INSTALL_DIR="${SENTINYA_DIR:-$DEFAULT_DIR}"
 BACKUP_KEEP="${SENTINYA_BACKUP_KEEP:-14}"
 HEALTH_TIMEOUT="${SENTINYA_HEALTH_TIMEOUT:-300}"
 
@@ -36,7 +37,7 @@ usage() {
   cat <<EOF
 ${CB}Sentinya ${VERSION_SCRIPT}${C0} : déploiement tout-en-un
 
-${CB}Usage${C0} : sentinya.sh <commande> [options]
+${CB}Usage${C0} : sentinya <commande> [options]   (ou ./deploy/sentinya.sh)
 
 ${CB}Commandes${C0}
   install      Prérequis (Docker, git), git clone, secrets, construction, démarrage, vérification
@@ -56,7 +57,7 @@ ${CB}Commandes${C0}
 ${CB}Options${C0}
   --domain D        Nom de domaine public (HTTPS automatique). Sans domaine : http://IP-du-serveur
   --email E         E-mail du certificat HTTPS et du compte administrateur
-  --dir CHEMIN      Dossier d'installation (défaut : ${INSTALL_DIR})
+  --dir CHEMIN      Dossier d'installation (défaut : ${DEFAULT_DIR}, ou le dépôt d'où le script est lancé)
   --branch B        Branche git (défaut : ${BRANCH})
   --repo URL        Dépôt git (défaut : ${REPO_URL})
   --anthropic-key K Active le mode IA des agents
@@ -527,7 +528,7 @@ main() {
   done
   # Exécuté depuis un dépôt cloné : on travaille dans ce dépôt.
   local here; here=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd || true)
-  if [[ -z "${SENTINYA_DIR:-}" && "$INSTALL_DIR" == "/opt/sentinya" && -n "$here" && -f "$here/docker-compose.yml" && -d "$here/.git" ]]; then
+  if [[ -z "${SENTINYA_DIR:-}" && "$INSTALL_DIR" == "$DEFAULT_DIR" && -n "$here" && -f "$here/docker-compose.yml" && -d "$here/.git" ]]; then
     INSTALL_DIR="$here"
   fi
   INSTALL_DIR=$(realpath -m "$INSTALL_DIR")
