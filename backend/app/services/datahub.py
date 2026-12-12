@@ -41,6 +41,10 @@ def build_dataset(db: Session, org_id: int, name: str, niche: str, description: 
                  price_usd=price_usd, contributor_revenue_share=revenue_share, status="draft")
     db.add(ds)
     db.flush()
+    from app.services.passport import append
+
+    for s in eligible:
+        append(db, s, "included_in_dataset", dataset_id=ds.id, niche=niche)
     return ds
 
 

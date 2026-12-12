@@ -77,6 +77,11 @@ def ingest_detections(db: Session, analysis: Analysis, detections: list[dict], q
     from app.services.reliability import attach_reliability  # import local : évite un cycle
 
     attach_reliability(db, analysis)
+    if sample:
+        from app.services.passport import append
+
+        append(db, sample, "analyzed", analysis_id=analysis.id, pipeline=analysis.pipeline,
+               version=analysis.pipeline_version, n_detections=len(detections))
     audit(db, user, "ingest_detections", "analysis", analysis.id, n=len(detections),
           risk=risk.level if risk else None)
     return risk, alert

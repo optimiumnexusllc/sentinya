@@ -77,3 +77,34 @@ def request_license(dataset_id: int, body: LicenseRequestIn, user: User = Depend
 @router.get("/licenses", response_model=list[LicenseRequestOut])
 def my_licenses(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return list(db.scalars(select(LicenseRequest).where(LicenseRequest.buyer_org_id == org_scope(user))))
+
+
+# --- F6 : passeport de données et versements ---------------------------------------------
+from app.models import Role as _Role, Sample  # noqa: E402
+from app.models_features import PassportEvent, Payout  # noqa: E402
+from app.services.passport import verify_chain  # noqa: E402
+
+
+@router.get("/passport/{sample_id}")
+def passport_of(sample_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    sample = get_owned(db, Sample, sample_id, user)
+    events = list(db.scalars(select(PassportEvent).where(PassportEvent.sample_id == sample.id).order_by(PassportEvent.id)))
+    valid, broken = verify_chain(events)
+    return {"sample": {"id": sample.id, "code": sample.code, "consent": sample.consent_data_sharing,
+                       "permit": sample.access_permit_ref, "country": sample.country},
+            "chain_valid": valid, "broken_at_event": broken,
+            "events": [{"id": e.id, "event": e.event, "detail": e.detail, "hash": e.hash, "prev_hash": e.prev_hash,
+                        "created_at": e.created_at} for e in events]}
+
+
+@router.get("/payouts")
+def payouts(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    q = select(Payout).order_by(Payout.id.desc())
+    if user.role != _Role.PLATFORM_ADMIN:
+        q = q.where(Payout.beneficiary_org_id == org_scope(user))
+    rows = list(db.scalars(q))
+    return {"total_usd": round(sum(p.amount_usd for p in rows), 2),
+            "pending_usd": round(sum(p.amount_usd for p in rows if p.status == "pending"), 2),
+            "payouts": [{"id": p.id, "dataset_id": p.dataset_id, "license_request_id": p.license_request_id,
+                         "collector": p.collector, "n_samples": p.n_samples, "amount_usd": p.amount_usd,
+                         "method": p.method, "status": p.status, "created_at": p.created_at} for p in rows]}

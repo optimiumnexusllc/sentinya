@@ -65,6 +65,10 @@ def decide(task_id: int, body: ReviewDecision, user: User = Depends(get_current_
         lr = db.get(LicenseRequest, task.ref_id)
         if lr:
             lr.status = "approved" if body.approve else "rejected"
+            if body.approve:
+                from app.services.passport import distribute
+
+                distribute(db, lr)
     elif task.kind == "analysis":
         a = db.get(Analysis, task.ref_id)
         if a:
@@ -133,3 +137,16 @@ def stats(user: User = Depends(require_platform_admin), db: Session = Depends(ge
         "agent_runs_llm": count(AgentRun, AgentRun.mode == "llm"),
         "samples_with_consent": count(Sample, Sample.consent_data_sharing.is_(True)),
     }
+
+
+@router.post("/payouts/{payout_id}/paid")
+def mark_paid(payout_id: int, user: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    from app.models_features import Payout
+
+    p = db.get(Payout, payout_id)
+    if not p:
+        raise HTTPException(404, "Introuvable")
+    p.status, p.paid_at = "paid", datetime.now(timezone.utc)
+    audit(db, user, "payout_paid", "payout", p.id, amount=p.amount_usd)
+    db.commit()
+    return {"id": p.id, "status": p.status}

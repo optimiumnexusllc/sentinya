@@ -21,6 +21,7 @@ from app.schemas import (
     SampleOut,
 )
 from app.science.fastq_qc import compute_qc
+from app.services import passport
 from app.services.surveillance import ingest_detections
 
 router = APIRouter(tags=["Échantillons et analyses"])
@@ -35,6 +36,8 @@ def create_sample(body: SampleIn, user: User = Depends(require_roles(*WRITERS)),
     s = Sample(org_id=org_id, created_by=user.id, **body.model_dump())
     db.add(s)
     db.flush()
+    passport.append(db, s, "collected", code=s.code, type=s.sample_type, country=s.country,
+                    consent=s.consent_data_sharing, permit=s.access_permit_ref)
     audit(db, user, "create_sample", "sample", s.id, code=s.code)
     db.commit()
     return s
@@ -82,6 +85,7 @@ async def upload_reads(sample_id: int, file: UploadFile = File(...), user: User 
     org.analysis_credits -= 1
     db.add(a)
     db.flush()
+    passport.append(db, sample, "sequenced", input_sha256=a.result["input_sha256"], qc_passed=qc.passed)
     audit(db, user, "upload_reads", "sample", sample.id, bytes=len(data), qc_passed=qc.passed)
     db.commit()
     return a
@@ -131,3 +135,15 @@ def post_results(analysis_id: int, body: DetectionsIngest, user: User = Depends(
     ingest_detections(db, a, [d.model_dump() for d in body.detections], body.qc_passed, user, body.pipeline_version)
     db.commit()
     return a
+
+
+@router.post("/samples/{sample_id}/withdraw-consent", response_model=SampleOut)
+def withdraw_consent(sample_id: int, user: User = Depends(require_roles(Role.OWNER, Role.ADMIN, Role.FARMER, Role.SCIENTIST)),
+                     db: Session = Depends(get_db)):
+    """F6 — retrait du consentement : l'échantillon n'entrera plus dans aucun nouveau jeu de données."""
+    sample = get_owned(db, Sample, sample_id, user)
+    sample.consent_data_sharing = False
+    passport.append(db, sample, "consent_withdrawn", by_user=user.id)
+    audit(db, user, "withdraw_consent", "sample", sample.id)
+    db.commit()
+    return sample

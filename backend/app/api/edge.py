@@ -15,6 +15,7 @@ from app.core.deps import get_current_user, get_owned, org_scope, require_roles
 from app.models import Analysis, Organization, Role, Sample, Site, User
 from app.models_features import EdgeDevice, EdgeRecord
 from app.schemas import DetectionIn, SampleIn
+from app.services import passport
 from app.services.surveillance import ingest_detections
 
 router = APIRouter(prefix="/edge", tags=["Agent embarqué hors ligne"])
@@ -85,6 +86,8 @@ def sync(body: SyncIn, x_device_key: str = Header(...), user: User = Depends(req
                         **rec.sample.model_dump())
         db.add(sample)
         db.flush()
+        passport.append(db, sample, "collected", code=sample.code, source="edge", device_id=dev.id,
+                        consent=sample.consent_data_sharing, permit=sample.access_permit_ref)
         now = datetime.now(timezone.utc)
         if rec.qc:
             db.add(Analysis(org_id=dev.org_id, sample_id=sample.id, kind="qc", pipeline="qc-builtin",

@@ -83,3 +83,35 @@ class HealthEvent(Base):
     site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id"), nullable=True)
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# --- F6 : passeport de données et partage des revenus --------------------------------------
+class PassportEvent(Base):
+    """Maillon d'une chaîne de hachage : chaque étape de la vie d'un échantillon est scellée."""
+
+    __tablename__ = "passport_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    sample_id: Mapped[int] = mapped_column(ForeignKey("samples.id"), index=True)
+    event: Mapped[str] = mapped_column(String(40))
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Payout(Base):
+    """Part des revenus d'une licence reversée à un contributeur (organisation ou collecteur)."""
+
+    __tablename__ = "payouts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    license_request_id: Mapped[int] = mapped_column(ForeignKey("license_requests.id"), index=True)
+    dataset_id: Mapped[int] = mapped_column(ForeignKey("datasets.id"), index=True)
+    beneficiary_org_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), index=True)
+    collector: Mapped[str | None] = mapped_column(String(40), nullable=True)  # numéro mobile money du collecteur
+    n_samples: Mapped[int] = mapped_column(Integer)
+    amount_usd: Mapped[float] = mapped_column(Float)
+    method: Mapped[str] = mapped_column(String(20), default="mobile_money")
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending, paid
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
