@@ -1,0 +1,42 @@
+"""Configuration centrale de Sentinya (variables d'environnement préfixées SENTINYA_)."""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="SENTINYA_", env_file=".env", extra="ignore")
+
+    app_name: str = "Sentinya"
+    environment: str = "development"
+    database_url: str = "sqlite:///./sentinya.db"
+    secret_key: str = "dev-only-secret-change-me-in-production-0123456789"
+    access_token_minutes: int = 60 * 12
+    cors_origins: str = "http://localhost:3000"
+
+    # Couche IA : sans clé, les agents tournent en mode "hors ligne" (règles déterministes).
+    llm_provider: str = "anthropic"
+    anthropic_api_key: str | None = None
+    llm_model: str = "claude-sonnet-5-5"
+    llm_timeout_seconds: float = 60.0
+
+    # Stockage des fichiers bruts (FASTQ, etc.)
+    storage_dir: str = "./storage"
+    max_upload_mb: int = 512
+
+    # Bootstrap : compte administrateur plateforme créé au premier démarrage.
+    bootstrap_admin_email: str | None = None
+    bootstrap_admin_password: str | None = None
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def llm_enabled(self) -> bool:
+        return bool(self.anthropic_api_key)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

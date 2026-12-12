@@ -1,0 +1,21 @@
+{
+  "_comment": "Cibles suivies par espèce. 'notifiable' = maladie à déclaration obligatoire dans de nombreux pays (liste OMSA). À vérifier et adapter pays par pays avec les services vétérinaires. Seuls des noms de taxons figurent ici, aucune séquence.",
+  "poultry": [
+    {"taxon": "Influenza A virus", "label": "Influenza aviaire (virus influenza A)", "notifiable": true},
+    {"taxon": "Avian orthoavulavirus 1", "label": "Maladie de Newcastle", "notifiable": true},
+    {"taxon": "Salmonella enterica", "label": "Salmonella enterica", "notifiable": false},
+    {"taxon": "Mycoplasma gallisepticum", "label": "Mycoplasma gallisepticum", "notifiable": true},
+    {"taxon": "Clostridium perfringens", "label": "Clostridium perfringens", "notifiable": false}
+  ],
+  "shrimp": [
+    {"taxon": "White spot syndrome virus", "label": "Syndrome des taches blanches", "notifiable": true},
+    {"taxon": "Vibrio parahaemolyticus", "label": "Vibrio parahaemolyticus (rechercher les souches responsables de la nécrose hépatopancréatique aiguë)", "notifiable": false},
+    {"taxon": "Enterocytozoon hepatopenaei", "label": "Enterocytozoon hepatopenaei", "notifiable": false}
+  ],
+  "fish": [
+    {"taxon": "Tilapia tilapinevirus", "label": "Virus du lac de Tilapia (TiLV), maladie émergente à surveiller", "notifiable": false},
+    {"taxon": "Streptococcus agalactiae", "label": "Streptococcus agalactiae", "notifiable": false},
+    {"taxon": "Aeromonas hydrophila", "label": "Aeromonas hydrophila", "notifiable": false},
+    {"taxon": "Flavobacterium columnare", "label": "Flavobacterium columnare", "notifiable": false}
+  ]
+}

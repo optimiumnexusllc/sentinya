@@ -1,0 +1,95 @@
+"use client";
+import { useState } from "react";
+import { api, API_URL, getToken } from "@/lib/api";
+import { useApi } from "@/components/useApi";
+import { Empty, ErrorBox, Status } from "@/components/ui";
+
+const EMPTY = { code: "", sample_type: "water", site_id: "", host_species: "", latitude: "", longitude: "", country: "", platform: "nanopore", consent_data_sharing: false, access_permit_ref: "" };
+
+export default function SamplesPage() {
+  const samples = useApi<any[]>("/samples");
+  const sites = useApi<any[]>("/surveillance/sites");
+  const [form, setForm] = useState<any>(EMPTY);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const body: any = { ...form };
+    for (const k of ["site_id", "latitude", "longitude"]) body[k] = body[k] === "" ? null : Number(body[k]);
+    for (const k of ["host_species", "country", "access_permit_ref"]) if (body[k] === "") body[k] = null;
+    try {
+      await api("/samples", { method: "POST", json: body });
+      setForm(EMPTY);
+      samples.reload();
+    } catch (err: any) { setError(err.message); }
+  }
+
+  async function upload(sampleId: number, file: File) {
+    setError(null); setMsg(null);
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${API_URL}/api/samples/${sampleId}/reads`, { method: "POST", body: fd, headers: { Authorization: `Bearer ${getToken()}` } });
+    const data = await res.json();
+    if (!res.ok) return setError(data.detail || "Échec du dépôt");
+    setMsg(`Contrôle qualité : ${data.result.passed ? "exploitable" : "à vérifier"} — ${data.result.n_reads} lectures, N50 ${data.result.n50}, Q${data.result.mean_quality}.`);
+    samples.reload();
+  }
+
+  async function queue(sampleId: number, kind: string) {
+    setError(null); setMsg(null);
+    try {
+      const a = await api<any>("/analyses", { method: "POST", json: { sample_id: sampleId, kind } });
+      setMsg(`Analyse #${a.id} (${a.pipeline}) mise en file.`);
+    } catch (err: any) { setError(err.message); }
+  }
+
+  const set = (k: string) => (e: any) => setForm({ ...form, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+
+  return (
+    <div className="space-y-6">
+      <h1 className="h1">Échantillons</h1>
+      <form onSubmit={create} className="card grid gap-3 md:grid-cols-4">
+        <div><label className="label">Code</label><input className="input" required value={form.code} onChange={set("code")} /></div>
+        <div><label className="label">Type</label>
+          <select className="input" value={form.sample_type} onChange={set("sample_type")}>
+            {["water", "air", "soil", "swab", "tissue", "blood", "feather", "leaf", "sediment"].map((t) => <option key={t}>{t}</option>)}
+          </select></div>
+        <div><label className="label">Site</label>
+          <select className="input" value={form.site_id} onChange={set("site_id")}>
+            <option value="">—</option>{(sites.data || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select></div>
+        <div><label className="label">Plateforme</label>
+          <select className="input" value={form.platform} onChange={set("platform")}><option>nanopore</option><option>illumina</option><option>sanger</option></select></div>
+        <div><label className="label">Latitude</label><input className="input" value={form.latitude} onChange={set("latitude")} /></div>
+        <div><label className="label">Longitude</label><input className="input" value={form.longitude} onChange={set("longitude")} /></div>
+        <div><label className="label">Pays (ISO)</label><input className="input" maxLength={2} value={form.country} onChange={set("country")} /></div>
+        <div><label className="label">Autorisation d'accès (Nagoya)</label><input className="input" value={form.access_permit_ref} onChange={set("access_permit_ref")} /></div>
+        <label className="flex items-center gap-2 text-sm md:col-span-3"><input type="checkbox" checked={form.consent_data_sharing} onChange={set("consent_data_sharing")} />
+          Le contributeur consent au partage anonymisé de ses données (place de marché, avec partage des revenus)</label>
+        <button className="btn">Enregistrer</button>
+      </form>
+      <ErrorBox error={error || samples.error} />
+      {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{msg}</p>}
+      <section className="card">
+        <table className="table">
+          <thead><tr><th>Code</th><th>Type</th><th>Pays</th><th>Consentement</th><th>Statut</th><th>Lectures (FASTQ)</th><th>Analyse</th></tr></thead>
+          <tbody>
+            {(samples.data || []).map((s) => (
+              <tr key={s.id}>
+                <td className="font-medium">{s.code}</td><td>{s.sample_type}</td><td>{s.country || "—"}</td>
+                <td>{s.consent_data_sharing ? "Oui" : "Non"}</td><td><Status value={s.status} /></td>
+                <td><input type="file" accept=".fastq,.fq,.gz" className="text-xs" onChange={(e) => e.target.files?.[0] && upload(s.id, e.target.files[0])} /></td>
+                <td><select className="input py-1 text-xs" defaultValue="" onChange={(e) => e.target.value && queue(s.id, e.target.value)}>
+                  <option value="">Lancer…</option><option value="pathogen_panel">Panel pathogènes</option><option value="metagenomics_16s">Métagénomique 16S</option>
+                  <option value="barcoding">Barcoding</option><option value="genotyping">Génotypage</option></select></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!samples.data?.length && <Empty>Aucun échantillon pour l'instant.</Empty>}
+      </section>
+    </div>
+  );
+}
