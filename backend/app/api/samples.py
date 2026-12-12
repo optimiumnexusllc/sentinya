@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.core.deps import get_current_user, get_owned, org_scope, require_roles
+from app.core.deps import get_current_user, get_owned, org_scope, require_roles, residency_guard
 from app.models import Analysis, Detection, Organization, Role, Sample, Site, User
 from app.pipelines.registry import PIPELINES, pipeline_for
 from app.schemas import (
@@ -29,7 +29,8 @@ WRITERS = (Role.OWNER, Role.ADMIN, Role.SCIENTIST, Role.VETERINARIAN, Role.FARME
 
 
 @router.post("/samples", response_model=SampleOut, status_code=201)
-def create_sample(body: SampleIn, user: User = Depends(require_roles(*WRITERS)), db: Session = Depends(get_db)):
+def create_sample(body: SampleIn, user: User = Depends(require_roles(*WRITERS)), db: Session = Depends(get_db),
+                  _: User = Depends(residency_guard)):
     org_id = org_scope(user)
     if body.site_id:
         get_owned(db, Site, body.site_id, user)
@@ -58,7 +59,7 @@ def get_sample(sample_id: int, user: User = Depends(get_current_user), db: Sessi
 
 @router.post("/samples/{sample_id}/reads", response_model=AnalysisOut, status_code=201)
 async def upload_reads(sample_id: int, file: UploadFile = File(...), user: User = Depends(require_roles(*WRITERS)),
-                       db: Session = Depends(get_db)):
+                       db: Session = Depends(get_db), _: User = Depends(residency_guard)):
     """Dépôt d'un fichier FASTQ (.fastq ou .fastq.gz) : contrôle qualité immédiat."""
     settings = get_settings()
     sample = get_owned(db, Sample, sample_id, user)

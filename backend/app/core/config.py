@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     # F4 : secret partagé avec le fournisseur de messagerie (WhatsApp, SMS, voix).
     messaging_webhook_secret: str | None = None
 
+    # F10 : déploiement souverain et fédéré.
+    node_id: str = "sentinya-main"
+    node_region: str = "any"  # région servie par ce nœud (eu, ci, sn, ke...) ; "any" = pas de restriction
+    enforce_residency: bool = False  # refuse d'héberger les données d'une organisation d'une autre région
+    federation_secret: str | None = None  # secret partagé entre nœuds pour signer les requêtes fédérées
+
     # Stockage des fichiers bruts (FASTQ, etc.)
     storage_dir: str = "./storage"
     max_upload_mb: int = 512

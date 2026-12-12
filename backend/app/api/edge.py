@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import audit
 from app.core.db import get_db
-from app.core.deps import get_current_user, get_owned, org_scope, require_roles
+from app.core.deps import get_current_user, get_owned, org_scope, require_roles, residency_guard
 from app.models import Analysis, Organization, Role, Sample, Site, User
 from app.models_features import EdgeDevice, EdgeRecord
 from app.schemas import DetectionIn, SampleIn
@@ -66,7 +66,8 @@ def list_devices(user: User = Depends(get_current_user), db: Session = Depends(g
 
 @router.post("/sync")
 def sync(body: SyncIn, x_device_key: str = Header(...), user: User = Depends(require_roles(
-        Role.OWNER, Role.ADMIN, Role.SCIENTIST, Role.VETERINARIAN, Role.FARMER)), db: Session = Depends(get_db)):
+        Role.OWNER, Role.ADMIN, Role.SCIENTIST, Role.VETERINARIAN, Role.FARMER)), db: Session = Depends(get_db),
+         _: User = Depends(residency_guard)):
     dev = get_owned(db, EdgeDevice, body.device_id, user)
     if not hmac.compare_digest(dev.key_hash, _hash(x_device_key)):
         raise HTTPException(401, "Clé de poste invalide")

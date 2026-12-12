@@ -51,3 +51,18 @@ def get_owned(db: Session, model, obj_id: int, user: User):
     if obj is None or (user.role != Role.PLATFORM_ADMIN and getattr(obj, "org_id", None) != user.org_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable")
     return obj
+
+
+def residency_guard(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> User:
+    """F10 — refuse d'écrire des données sur un nœud qui ne correspond pas à la région de l'organisation."""
+    from app.core.config import get_settings
+    from app.models import Organization
+
+    s = get_settings()
+    if not s.enforce_residency or user.org_id is None:
+        return user
+    org = db.get(Organization, user.org_id)
+    if org and org.data_region not in ("any", s.node_region):
+        raise HTTPException(451, f"Les données de cette organisation doivent être hébergées dans la région "
+                                 f"« {org.data_region} » ; ce nœud sert « {s.node_region} ».")
+    return user
