@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
 from app import __version__
-from app.api import admin, agents, auth, breeding, datahub, samples, surveillance
+from app.api import admin, agents, auth, breeding, datahub, edge, samples, surveillance
 from app.core.config import get_settings
 from app.core.db import SessionLocal, init_db
 from app.core.security import hash_password
@@ -46,7 +46,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (auth.router, samples.router, surveillance.router, breeding.router, datahub.router, agents.router, admin.router):
+ROUTERS = [auth.router, samples.router, surveillance.router, breeding.router, datahub.router, agents.router,
+           admin.router, edge.router]
+for r in ROUTERS:
     app.include_router(r, prefix="/api")
 
 

@@ -37,6 +37,6 @@ def get_db() -> Iterator[Session]:
 
 
 def init_db() -> None:
-    from app import models  # noqa: F401  (enregistre les tables)
+    from app import models, models_features  # noqa: F401  (enregistre les tables)
 
     Base.metadata.create_all(bind=engine)
