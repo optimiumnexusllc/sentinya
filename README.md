@@ -440,7 +440,7 @@ Le score de risque du site, les alertes, les déclarations et les tâches de val
 ## Tests et qualité
 
 ```bash
-cd backend && pytest -q        # 62 tests
+cd backend && pytest -q        # 64 tests
 cd frontend && npm run build   # types et compilation
 shellcheck deploy/sentinya.sh  # script de déploiement
 ```
@@ -498,7 +498,7 @@ sentinya/
 │   │   ├── science/      QC, risque, génétique, conformité, fiabilité, résistance, fédération…
 │   │   ├── services/     surveillance, sélection, données, passeports, déclarations
 │   │   └── seed.py       données de démonstration
-│   └── tests/            62 tests
+│   └── tests/            64 tests
 ├── frontend/             Next.js 15 + Tailwind
 ├── edge/                 agent hors ligne : ligne de commande et application de bureau
 ├── pipelines/            Nextflow (pathogen-panel) et scripts de retour
