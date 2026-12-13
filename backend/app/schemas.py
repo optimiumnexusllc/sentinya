@@ -16,6 +16,7 @@ class RegisterIn(BaseModel):
     full_name: str
     email: EmailStr
     password: str = Field(min_length=8)
+    referral_code: str | None = Field(default=None, max_length=32)
 
 
 class TokenOut(BaseModel):

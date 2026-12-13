@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, API_URL, getToken } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox, Status } from "@/components/ui";
+import { sampleType } from "@/lib/labels";
 
 const EMPTY = { code: "", sample_type: "water", site_id: "", host_species: "", latitude: "", longitude: "", country: "", platform: "nanopore", consent_data_sharing: false, access_permit_ref: "" };
 
@@ -60,14 +61,14 @@ export default function SamplesPage() {
         <div><label className="label">Code</label><input className="input" required value={form.code} onChange={set("code")} /></div>
         <div><label className="label">Type</label>
           <select className="input" value={form.sample_type} onChange={set("sample_type")}>
-            {["water", "air", "soil", "swab", "tissue", "blood", "feather", "leaf", "sediment"].map((t) => <option key={t}>{t}</option>)}
+            {["water", "air", "soil", "swab", "tissue", "blood", "feather", "leaf", "feces", "surface"].map((t) => <option key={t} value={t}>{sampleType(t)}</option>)}
           </select></div>
         <div><label className="label">Site</label>
           <select className="input" value={form.site_id} onChange={set("site_id")}>
             <option value="">—</option>{(sites.data || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select></div>
         <div><label className="label">Plateforme</label>
-          <select className="input" value={form.platform} onChange={set("platform")}><option>nanopore</option><option>illumina</option><option>sanger</option></select></div>
+          <select className="input" value={form.platform} onChange={set("platform")}><option value="nanopore">Nanopore</option><option value="illumina">Illumina</option><option value="sanger">Sanger</option></select></div>
         <div><label className="label">Latitude</label><input className="input" value={form.latitude} onChange={set("latitude")} /></div>
         <div><label className="label">Longitude</label><input className="input" value={form.longitude} onChange={set("longitude")} /></div>
         <div><label className="label">Pays (ISO)</label><input className="input" maxLength={2} value={form.country} onChange={set("country")} /></div>
@@ -84,7 +85,7 @@ export default function SamplesPage() {
           <tbody>
             {(samples.data || []).map((s) => (
               <tr key={s.id}>
-                <td className="font-medium">{s.code}</td><td>{s.sample_type}</td><td>{s.country || "—"}</td>
+                <td className="font-medium">{s.code}</td><td>{sampleType(s.sample_type)}</td><td>{s.country || "—"}</td>
                 <td>{s.consent_data_sharing ? "Oui" : "Non"}</td><td><Status value={s.status} /></td>
                 <td><input type="file" accept=".fastq,.fq,.gz" className="text-xs text-ink-400 file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-ink-50" onChange={(e) => e.target.files?.[0] && upload(s.id, e.target.files[0])} /></td>
                 <td><select className="input py-1 text-xs" defaultValue="" onChange={(e) => e.target.value && queue(s.id, e.target.value)}>

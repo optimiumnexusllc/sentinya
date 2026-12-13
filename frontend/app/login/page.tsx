@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { BrandInfo, BrandMark } from "@/components/Brand";
+import { API_URL } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { api, login, setToken } from "@/lib/api";
 import { Logo } from "@/components/icons";
@@ -19,6 +21,15 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: "", password: "", full_name: "", organization_name: "", country: "FR", organization_kind: "laboratory" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [brand, setBrand] = useState<BrandInfo | null>(null);
+  const [ref, setRef] = useState<string | null>(null);
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("ref");
+    if (!code) return;
+    fetch(`${API_URL}/api/public/brand/${encodeURIComponent(code)}`).then((r) => (r.ok ? r.json() : null)).then((b) => {
+      if (b) { setBrand(b); setRef(b.referral_code); setMode("register"); }
+    }).catch(() => {});
+  }, []);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
 
   async function submit(e: React.FormEvent) {
@@ -27,8 +38,9 @@ export default function LoginPage() {
     setError(null);
     try {
       if (mode === "login") await login(form.email, form.password);
-      else setToken((await api<{ access_token: string }>("/auth/register", { method: "POST", json: form })).access_token);
-      router.push("/dashboard");
+      else setToken((await api<{ access_token: string }>("/auth/register", { method: "POST", json: { ...form, referral_code: ref } })).access_token);
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -64,7 +76,13 @@ export default function LoginPage() {
       </section>
       <section className="relative flex items-center justify-center p-6">
         <div className="card-glow w-full max-w-md !p-8">
-          <div className="mb-6 lg:hidden"><Logo className="h-10 w-10" /></div>
+          {brand ? (
+            <div className="mb-6 rounded-2xl border p-4" style={{ borderColor: `${brand.primary_color}55`, background: `${brand.primary_color}12` }}>
+              <BrandMark brand={brand} />
+              {brand.tagline && <p className="mt-2 text-sm text-ink-200">{brand.tagline}</p>}
+              <p className="mt-1 font-mono text-[11px] text-ink-400">Code partenaire {brand.referral_code} appliqué à votre inscription</p>
+            </div>
+          ) : <div className="mb-6 lg:hidden"><Logo className="h-10 w-10" /></div>}
           <div className="kicker mb-2">{mode === "login" ? "Connexion" : "Nouvel espace"}</div>
           <h2 className="mb-6 font-display text-2xl font-semibold">{mode === "login" ? "Bon retour parmi nous" : "Créer votre organisation"}</h2>
           <form onSubmit={submit} className="space-y-3">

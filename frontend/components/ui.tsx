@@ -43,6 +43,12 @@ const STATUS: Record<string, [string, string]> = {
   dismissed: ["Écartée", "text-ink-400 border-white/10 bg-white/5"],
   sequenced: ["Séquencé", "text-sky-300 border-sky-400/30 bg-sky-400/10"],
   registered: ["Enregistré", "text-ink-200 border-white/10 bg-white/5"],
+  collected: ["Prélevé", "text-sky-300 border-sky-400/30 bg-sky-400/10"],
+  acknowledged: ["Prise en charge", "text-sky-300 border-sky-400/30 bg-sky-400/10"],
+  closed: ["Clôturée", "text-ink-400 border-white/10 bg-white/5"],
+  revoked: ["Révoqué", "text-rose-300 border-rose-400/30 bg-rose-500/10"],
+  expired: ["Expiré", "text-ink-400 border-white/10 bg-white/5"],
+  suspended: ["Suspendu", "text-rose-300 border-rose-400/30 bg-rose-500/10"],
 };
 
 export function Status({ value }: { value: string }) {
@@ -134,19 +140,19 @@ export function Progress({ value, tone = "neon" }: { value: number; tone?: "neon
   );
 }
 
-export function Sparkline({ points, width = 220, height = 56, max = 100 }: { points: number[]; width?: number; height?: number; max?: number }) {
+export function Sparkline({ points, width = 220, height = 56, max = 100, fluid = false }: { points: number[]; width?: number; height?: number; max?: number; fluid?: boolean }) {
   if (points.length < 2) return <div className="mono">Historique insuffisant</div>;
   const step = width / (points.length - 1);
   const xy = points.map((p, i) => [i * step, height - (Math.min(p, max) / max) * (height - 6) - 3]);
   const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   const id = `sp-${points.length}-${Math.round(points[0])}`;
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+    <svg width={fluid ? "100%" : width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={fluid ? "none" : undefined}>
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#2cf2c0" stopOpacity=".35" /><stop offset="1" stopColor="#2cf2c0" stopOpacity="0" /></linearGradient>
       </defs>
       <path d={`${line} L${width},${height} L0,${height} Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke="#2cf2c0" strokeWidth="2" strokeLinejoin="round" strokeDasharray="600" strokeDashoffset="600" className="animate-dash" />
+      <path d={line} fill="none" stroke="#2cf2c0" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" strokeDasharray="600" strokeDashoffset="600" className="animate-dash" />
       <circle cx={xy[xy.length - 1][0]} cy={xy[xy.length - 1][1]} r="3.5" fill="#2cf2c0" />
     </svg>
   );

@@ -1,8 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox, Gauge, Notice, PageHeader, Progress, Status } from "@/components/ui";
+import { analysisKind } from "@/lib/labels";
 
 export default function AnalysesPage() {
   const analyses = useApi<any[]>("/analyses");
@@ -44,7 +46,7 @@ export default function AnalysesPage() {
             <tbody>
               {(analyses.data || []).map((a) => (
                 <tr key={a.id} className={`cursor-pointer ${sel?.id === a.id ? "bg-neon/[0.06]" : ""}`} onClick={() => open(a)}>
-                  <td className="mono">{a.id}</td><td className="text-white">{a.kind}</td><td className="mono">{a.pipeline} v{a.pipeline_version}</td>
+                  <td className="mono">{a.id}</td><td className="text-white">{analysisKind(a.kind)}</td><td className="mono">{a.pipeline} v{a.pipeline_version}</td>
                   <td>{a.result?.reliability ? <span className="chip">{a.result.reliability.grade} · {a.result.reliability.score}</span> : <span className="mono">—</span>}</td>
                   <td><Status value={a.status} /></td>
                 </tr>
@@ -56,7 +58,7 @@ export default function AnalysesPage() {
         <section className="card">
           {!sel ? <Empty>Sélectionnez une analyse pour voir sa fiabilité et ses résultats.</Empty> : (
             <div className="space-y-5 text-sm">
-              <div className="flex items-center justify-between"><h2 className="h2">Analyse #{sel.id} — {sel.kind}</h2><Status value={sel.status} /></div>
+              <div className="flex items-center justify-between"><h2 className="h2">Analyse #{sel.id} — {analysisKind(sel.kind)}</h2><Status value={sel.status} /></div>
               {rel && (
                 <div className="grid gap-5 md:grid-cols-[auto_1fr]">
                   <Gauge value={rel.score} label={rel.grade} sub={`${rel.score} / 100`} color={gradeColor[rel.grade]} />
@@ -90,7 +92,8 @@ export default function AnalysesPage() {
                 </table>
               )}
               <div className="flex flex-wrap gap-2">
-                <button className="btn" onClick={issue}>Émettre le certificat signé</button>
+                <Link className="btn" href={`/analyses/${sel.id}`}>Rapport complet et partage</Link>
+                <button className="btn-ghost" onClick={issue}>Émettre le certificat signé</button>
                 {cert && <button className="btn-ghost" onClick={download}>Télécharger (JSON)</button>}
               </div>
               {verdict && <Notice tone={verdict.valid ? "neon" : "amber"}>{verdict.message} · empreinte <code className="font-mono text-xs">{cert.signature.slice(0, 24)}…</code>

@@ -6,12 +6,13 @@
 Surveillance des élevages, sélection génétique, données biologiques conformes et monétisables, pilotées par 9 agents IA.
 
 ![Version](https://img.shields.io/badge/version-0.2.0-2cf2c0?labelColor=0a111d)
-![Tests](https://img.shields.io/badge/tests-41%20r%C3%A9ussis-2cf2c0?labelColor=0a111d)
+![Tests](https://img.shields.io/badge/tests-50%20r%C3%A9ussis-2cf2c0?labelColor=0a111d)
 ![Python](https://img.shields.io/badge/Python-3.12-38bdf8?logo=python&logoColor=white&labelColor=0a111d)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-38bdf8?logo=fastapi&logoColor=white&labelColor=0a111d)
 ![Next.js](https://img.shields.io/badge/Next.js-15-8b5cf6?logo=nextdotjs&logoColor=white&labelColor=0a111d)
 ![Docker](https://img.shields.io/badge/d%C3%A9ploiement-1%20commande-8b5cf6?logo=docker&logoColor=white&labelColor=0a111d)
 
+[Interfaces](#six-interfaces-un-seul-socle) ·
 [Fonctionnalités](#les-10-fonctionnalités-qui-rendent-sentinya-unique) ·
 [Visite guidée](#visite-guidée) ·
 [Mise en production](#mise-en-production-en-une-commande) ·
@@ -34,6 +35,7 @@ Surveillance des élevages, sélection génétique, données biologiques conform
 ## Sommaire
 
 - [Pourquoi Sentinya](#pourquoi-sentinya)
+- [Six interfaces, un seul socle](#six-interfaces-un-seul-socle)
 - [Les 10 fonctionnalités qui rendent Sentinya unique](#les-10-fonctionnalités-qui-rendent-sentinya-unique)
 - [Socle commun](#socle-commun)
 - [Visite guidée](#visite-guidée)
@@ -57,6 +59,19 @@ l'agriculture et les pays du Sud. Sentinya comble ce vide avec trois engagements
 1. **Des résultats fiables** : pipelines validés et versionnés, seuils fixes, traçabilité complète.
 2. **L'humain garde la main** : alertes sanitaires, publications de données et licences passent par une validation humaine.
 3. **Les données restent à leurs propriétaires** : consentement explicite, autorisations d'accès, hébergement par région, partage des revenus.
+
+## Six interfaces, un seul socle
+
+Chaque public a son interface ; toutes partagent les mêmes données, les mêmes règles de conformité et le même journal d'audit.
+
+| Interface | Pour qui | Ce qu'elle permet | Accès |
+| --- | --- | --- | --- |
+| **Web laboratoire** | Biologistes, techniciens, vétérinaires | Échantillons, dépôt FASTQ, analyses en langage naturel, **rapport imprimable** (PDF), **partage en lecture seule** par lien expirant et révocable | `/analyses/<id>` |
+| **Application mobile terrain** | Éleveurs, collecteurs, coopératives | Application installable : **scan du code-barres du kit**, GPS, photo réduite automatiquement, caractères des animaux, signalements, alertes et conseils ; **fonctionne sans réseau** et synchronise au retour de la connexion | `/terrain` |
+| **Bureau hors ligne (Edge)** | Laboratoires de terrain (MinION, Bento Lab) | Interface graphique locale : déposer un run, analyse et rapport sur place, file locale, synchronisation par **clé de poste** (sans session qui expire, révocable) | `python edge/sentinya_edge.py app` |
+| **Tableau de surveillance** | Services vétérinaires, intégrateurs, groupements | Carte des sites (utilisable hors ligne), tendances, détections, **gestion des alertes** (prise en charge, confirmation vétérinaire, clôture, chronologie), **écran mural** | `/surveillance`, `/mur` |
+| **Portail de données** | Entreprises d'IA, agrochimie, biotech, recherche | Catalogue, fiche avec statistiques et aperçu pseudonymisé, demande de licence, **téléchargement CSV/JSON**, **accès API par clé**, suivi des contrats (durée, plafond) | `/portail`, `/api/v1/data` |
+| **Portail partenaires** | Fabricants de kits, distributeurs, réseaux de contributeurs | **Marque blanche** (nom, logo, couleurs), lien de parrainage, clients apportés, kits à code-barres, **commissions automatiques** (analyses, kits activés) | `/partenaires`, `/login?ref=CODE` |
 
 ## Les 10 fonctionnalités qui rendent Sentinya unique
 
@@ -91,26 +106,52 @@ l'agriculture et les pays du Sud. Sentinya comble ce vide avec trois engagements
 Interface sombre en verre dépoli : compteurs animés, jauges, radar et indicateurs en temps réel.
 Captures réalisées sur les données de démonstration (`python -m app.seed`).
 
-| Assistant IA (9 agents) | 1 · Agent hors ligne |
+### Les six interfaces
+
+**Application mobile terrain** : accueil de tournée, prélèvement (kit scanné, GPS), mesures d'un animal, signalement.
+
+![Application mobile terrain](docs/screenshots/mobile.png)
+
+| Web laboratoire : rapport imprimable et partage | Rapport partagé (sans compte, position arrondie) |
 | --- | --- |
-| ![Assistant IA](docs/screenshots/agent.png) | ![Agent hors ligne](docs/screenshots/edge.png) |
-| **2 · Analyses et fiabilité certifiable** | **3 · Réseau One Health** |
-| ![Analyses et fiabilité](docs/screenshots/analyses.png) | ![Réseau One Health](docs/screenshots/onehealth.png) |
-| **4 · WhatsApp, SMS et voix** | **5 · Sélection et résistance** |
-| ![Messagerie multilingue](docs/screenshots/messaging.png) | ![Sélection et résistance](docs/screenshots/breeding.png) |
-| **6 · Données, passeports et revenus** | **7 · Déclarations officielles** |
-| ![Données et passeports](docs/screenshots/data.png) | ![Déclarations officielles](docs/screenshots/declarations.png) |
-| **8 · Assurance et financement** | **9 · Place de marché de pipelines** |
-| ![Assurance et financement](docs/screenshots/insurance.png) | ![Place de marché](docs/screenshots/marketplace.png) |
-| **10 · Souveraineté et fédération** | **Surveillance des élevages** |
-| ![Fédération](docs/screenshots/federation-admin.png) | ![Surveillance](docs/screenshots/surveillance.png) |
+| ![Rapport d'analyse](docs/screenshots/report.png) | ![Rapport partagé](docs/screenshots/shared-report.png) |
+| **Bureau hors ligne (Edge)** | **Tableau de surveillance et gestion des alertes** |
+| ![Application de bureau hors ligne](docs/screenshots/desktop-app.png) | ![Tableau de surveillance](docs/screenshots/surveillance.png) |
+| **Portail de données : fiche et aperçu** | **Portail de données : contrats** |
+| ![Portail de données](docs/screenshots/portal.png) | ![Contrats](docs/screenshots/portal-contracts.png) |
+| **Portail partenaires** | **Ventes et commissions** |
+| ![Portail partenaires](docs/screenshots/partners.png) | ![Ventes et commissions](docs/screenshots/partners-sales.png) |
+| **Connexion en marque blanche (lien de parrainage)** | **Espace d'un client apporté par le partenaire** |
+| ![Connexion en marque blanche](docs/screenshots/login-partner.png) | ![Client en marque blanche](docs/screenshots/client-branded.png) |
+
+**Écran mural de veille sanitaire** (salle de crise, actualisation automatique) :
+
+![Écran mural](docs/screenshots/wall.png)
+
+### Les 10 fonctionnalités
+
+| Tableau de bord | Assistant IA (9 agents) |
+| --- | --- |
+| ![Tableau de bord](docs/screenshots/dashboard.png) | ![Assistant IA](docs/screenshots/agent.png) |
+| **1 · Agent hors ligne** | **2 · Analyses et fiabilité certifiable** |
+| ![Agent hors ligne](docs/screenshots/edge.png) | ![Analyses et fiabilité](docs/screenshots/analyses.png) |
+| **3 · Réseau One Health** | **4 · WhatsApp, SMS et voix** |
+| ![Réseau One Health](docs/screenshots/onehealth.png) | ![Messagerie multilingue](docs/screenshots/messaging.png) |
+| **5 · Sélection et résistance** | **6 · Données, passeports et revenus** |
+| ![Sélection et résistance](docs/screenshots/breeding.png) | ![Données et passeports](docs/screenshots/data.png) |
+| **7 · Déclarations officielles** | **8 · Assurance et financement** |
+| ![Déclarations officielles](docs/screenshots/declarations.png) | ![Assurance et financement](docs/screenshots/insurance.png) |
+| **9 · Place de marché de pipelines** | **10 · Souveraineté et fédération** |
+| ![Place de marché](docs/screenshots/marketplace.png) | ![Fédération](docs/screenshots/federation-admin.png) |
 | **Échantillons** | **Console d'administration** |
 | ![Échantillons](docs/screenshots/samples.png) | ![Console d'administration](docs/screenshots/admin.png) |
 
 <details>
-<summary>Écran de connexion et vue fédération côté client</summary>
+<summary>Autres écrans : connexion, kits du partenaire, marque blanche, fédération côté client</summary>
 
 ![Connexion](docs/screenshots/login.png)
+![Kits du partenaire](docs/screenshots/partners-kits.png)
+![Réglage de la marque blanche](docs/screenshots/partners-brand.png)
 ![Fédération, vue client](docs/screenshots/federation.png)
 
 </details>
@@ -192,8 +233,14 @@ npm install && npm run dev           # http://localhost:3000
 | Compte | Accès |
 | --- | --- |
 | `demo@sentinya.io` | Coopérative cliente : surveillance, sélection, données, assurance, messagerie, assistant IA |
-| `vet@sentinya.io` | Vétérinaire : signature des déclarations officielles |
+| `vet@sentinya.io` | Vétérinaire : confirmation des alertes réglementées, signature des déclarations |
+| `ia@sentinya.io` | Acheteur de données (BioModel Labs) : portail de données, contrats, clé d'accès |
+| `kits@sentinya.io` | Partenaire (BioKits Afrique) : marque blanche, kits, clients apportés, commissions |
+| `thies@sentinya.io` | Client apporté par BioKits Afrique : interface à la marque du partenaire |
 | `admin@sentinya.io` | Équipe Sentinya : console, validations, place de marché, fédération |
+
+Application mobile : ouvrez `/terrain` sur un téléphone, puis « Ajouter à l'écran d'accueil ».
+Application de bureau : `python edge/sentinya_edge.py app` (ou `edge/lancer-sentinya-edge.bat` sous Windows).
 
 ## Architecture
 
@@ -302,7 +349,13 @@ Documentation interactive : `/docs` (par exemple `https://app.sentinya.com/docs`
 | `/api/insurance`, `/api/finance/score` | polices, `evaluate`, déclenchements, score de biosécurité |
 | `/api/marketplace` | `publications`, `catalog`, `install`, `run` |
 | `/api/federation` | `status`, `query`, `nodes`, `fanout` |
-| `/api/edge` | `devices`, `sync` |
+| `/api/edge` | `devices`, `sync`, `device-sync` et `device-status` (clé de poste), révocation |
+| `/api/analyses/{id}/report`, `/shares`, `/api/public/reports/{token}` | rapport complet, liens de partage, lecture publique |
+| `/api/field` | `bootstrap`, `kits/{code}`, `submissions` (idempotent), `samples/{id}/photo` |
+| `/api/surveillance` | `overview`, `alerts/{id}/actions`, `alerts/{id}/timeline` |
+| `/api/datahub/catalog/{id}`, `/contracts`, `/licenses/{id}/download` | fiche, contrats, téléchargement plafonné |
+| `/api/keys`, `/api/v1/data/licenses` | clés d'accès, accès programmatique (en-tête `X-API-Key`) |
+| `/api/partners` | `apply`, `me`, `me/branding`, `clients`, `sales`, `kits`, `kits/sell` ; `/api/public/brand/{code}` |
 | `/api/agents` | `chat`, agents, `pipelines`, `history` |
 | `/api/admin` | `reviews`, `audit`, `organizations`, `stats`, `benchmarks`, `payouts` |
 
@@ -350,7 +403,7 @@ Le score de risque du site, les alertes, les déclarations et les tâches de val
 ## Tests et qualité
 
 ```bash
-cd backend && pytest -q        # 41 tests
+cd backend && pytest -q        # 50 tests
 cd frontend && npm run build   # types et compilation
 shellcheck deploy/sentinya.sh  # script de déploiement
 ```
@@ -358,7 +411,9 @@ shellcheck deploy/sentinya.sh  # script de déploiement
 Les tests couvrent les moteurs scientifiques (FASTQ, risque, consanguinité, parenté génomique, conformité), l'isolation
 entre organisations et une suite par fonctionnalité : synchronisation hors ligne sans doublon, signature des certificats,
 k-anonymat, webhook de messagerie, test sur descendance, chaîne des passeports, signature vétérinaire, déclencheurs
-d'assurance, validation des publications, anti-rejeu et résidence des données.
+d'assurance, validation des publications, anti-rejeu et résidence des données. Une suite par interface vérifie le
+partage expirant et révocable, la synchronisation mobile rejouable, l'application de bureau (y compris son refus des
+requêtes venues d'autres sites), les droits sur les alertes, les plafonds de licence et les commissions des partenaires.
 
 La CI GitHub Actions exécute à chaque modification : tests de l'API, compilation de l'interface, vérification du script
 de déploiement et de la configuration Compose, construction des images de production.
@@ -368,6 +423,7 @@ de déploiement et de la configuration Compose, construction des images de produ
 **Livré en v0.2**
 
 - [x] Les 10 fonctionnalités différenciantes, chacune avec sa page et sa suite de tests
+- [x] Les six interfaces : web laboratoire, mobile terrain hors ligne, bureau hors ligne, surveillance, portail de données, portail partenaires
 - [x] Interface futuriste et dynamique
 - [x] Déploiement tout-en-un : HTTPS, sauvegardes, mises à jour avec retour arrière, déploiement continu
 
@@ -395,9 +451,9 @@ sentinya/
 │   │   ├── science/      QC, risque, génétique, conformité, fiabilité, résistance, fédération…
 │   │   ├── services/     surveillance, sélection, données, passeports, déclarations
 │   │   └── seed.py       données de démonstration
-│   └── tests/            41 tests
+│   └── tests/            50 tests
 ├── frontend/             Next.js 15 + Tailwind
-├── edge/                 agent embarqué hors ligne
+├── edge/                 agent hors ligne : ligne de commande et application de bureau
 ├── pipelines/            Nextflow (pathogen-panel) et scripts de retour
 ├── deploy/               sentinya.sh (installation, mise à jour, sauvegardes) et Caddyfile
 ├── docs/                 architecture, déploiement, captures et visuels

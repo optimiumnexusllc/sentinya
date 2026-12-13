@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox, Kpi, Notice, PageHeader, Status, Tabs } from "@/components/ui";
+import { analysisKind } from "@/lib/labels";
 
 const EMPTY = { item_type: "pipeline", key: "", name: "", kind: "amr", version: "1.0.0", description: "", source_url: "https://github.com/",
   platforms: "nanopore", tools: "sampling_plan,list_alerts", instructions: "", price_per_run_usd: 2 };
@@ -52,7 +53,7 @@ export default function MarketplacePage() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {community.map((p: any) => (
             <div key={p.id} className="card flex flex-col">
-              <div className="flex items-center justify-between"><span className="chip">{p.item_type === "agent" ? "Agent" : "Pipeline"} · {p.kind}</span><span className="mono">v{p.version}</span></div>
+              <div className="flex items-center justify-between"><span className="chip">{p.item_type === "agent" ? "Agent" : "Pipeline"} · {analysisKind(p.kind)}</span><span className="mono">v{p.version}</span></div>
               <div className="mt-3 font-display text-lg font-semibold text-white">{p.name}</div>
               <p className="mt-1 flex-1 text-sm text-ink-400">{p.description}</p>
               {p.sensitivity != null && <div className="mono mt-2">sensibilité {Math.round(p.sensitivity * 100)} % · spécificité {Math.round(p.specificity * 100)} % · {p.n_reference} réf.</div>}
@@ -66,7 +67,7 @@ export default function MarketplacePage() {
           ))}
           {(cat.data?.builtin || []).map((p: any) => (
             <div key={p.key} className="card flex flex-col opacity-90">
-              <div className="flex items-center justify-between"><span className="chip text-neon">Intégré · {p.kind}</span><span className="mono">v{p.version}</span></div>
+              <div className="flex items-center justify-between"><span className="chip text-neon">Intégré · {analysisKind(p.kind)}</span><span className="mono">v{p.version}</span></div>
               <div className="mt-3 font-display text-lg font-semibold text-white">{p.name}</div>
               <p className="mt-1 flex-1 text-sm text-ink-400">{p.description}</p>
               <div className="mono mt-3">{p.platforms.join(", ")}</div>

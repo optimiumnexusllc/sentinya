@@ -143,6 +143,9 @@ def run_pipeline(publication_id: int, body: RunIn, user: User = Depends(require_
     inst.runs += 1
     db.add(a)
     db.flush()
+    from app.services.partners import on_analysis
+
+    on_analysis(db, a)
     audit(db, user, "marketplace_run", "analysis", a.id, publication=p.key)
     db.commit()
     return {"analysis_id": a.id, "pipeline": p.key, "version": p.version, "price_usd": p.price_per_run_usd}

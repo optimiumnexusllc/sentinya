@@ -14,6 +14,7 @@ from app.core.db import SessionLocal, init_db
 from app.core.security import hash_password
 from app.models import Analysis, Organization, Role, Sample, User
 from app.models_features import EdgeDevice, RiskSnapshot
+from app.models_interfaces import Kit, PartnerSale
 
 DEMO_PASSWORD = "Demo2026!"
 H5 = "Influenza A virus (sous-type H5 suspecté)"
@@ -63,7 +64,7 @@ def run() -> None:
         return r.json() if r.headers.get("content-type", "").startswith("application/json") else r.text
 
     root = login(seed_admin)
-    h = register("demo@sentinya.io", "Coopérative avicole et caprine de Bouaké", "CI")
+    h = register("demo@sentinya.io", "Coopérative avicole et caprine de Bouaké", "CI", name="Aminata Coulibaly")
     ok(c.post(f"{api}/auth/users", headers=h, json={"email": "vet@sentinya.io", "full_name": "Dr Awa Koné",
                                                      "role": "veterinarian", "password": DEMO_PASSWORD}))
     vet = login("vet@sentinya.io")
@@ -151,27 +152,38 @@ def run() -> None:
 
     # --- Données : jeu publié, licence, versements -------------------------------------
     ids = []
-    for i in range(5):
+    soil_taxa = ["Bradyrhizobium elkanii", "Streptomyces griseus", "Bacillus subtilis", "Nitrospira moscoviensis",
+                 "Mycobacterium vanbaalenii", "Pseudomonas fluorescens", "Acidobacterium capsulatum"]
+    for i in range(8):
         s = ok(c.post(f"{api}/samples", headers=h, json={
             "code": f"SOL-CI-{i + 1:02d}", "sample_type": "soil", "country": "CI", "latitude": 7.6 + i * 0.05,
-            "longitude": -5.1, "consent_data_sharing": i < 4, "access_permit_ref": "APA-CI-2026-014",
+            "longitude": -5.1 + (i % 3) * 0.2, "consent_data_sharing": i < 7, "access_permit_ref": "APA-CI-2026-014",
+            "host_species": "Sol de savane", "collected_at": f"2026-{9 + i % 3:02d}-{5 + i:02d}T08:30:00Z",
             "metadata_json": {"collector_phone": f"+2250500000{i % 2}"}}))
+        ok(c.post(f"{api}/samples/{s['id']}/reads", headers=h,
+                  files={"file": ("sol.fastq", synthetic_fastq(1800 + 150 * i, seed=40 + i), "text/plain")}))
+        a16 = ok(c.post(f"{api}/analyses", headers=h, json={"sample_id": s["id"], "kind": "metagenomics_16s"}))
+        picks = rng.sample(soil_taxa, 4)
+        weights = sorted((rng.uniform(0.03, 0.3) for _ in picks), reverse=True)
+        ok(c.post(f"{api}/analyses/{a16['id']}/results", headers=h, json={"detections": [
+            {"target": t, "category": "species", "reads": int(w * 2000), "relative_abundance": round(w, 4),
+             "confidence": round(rng.uniform(0.82, 0.98), 3)} for t, w in zip(picks, weights)]}))
         ids.append(s["id"])
     ds = ok(c.post(f"{api}/datahub/datasets", headers=h, json={
-        "name": "Microbiomes de sols de savane — Côte d'Ivoire", "niche": "soil_microbiome_eu",
+        "name": "Microbiomes de sols de savane — Côte d'Ivoire", "niche": "soil_microbiome_af",
         "description": "Sols de savane et de cultures vivrières, 2026", "sample_ids": ids,
         "license_type": "subscription", "price_usd": 4800}))
     ok(c.post(f"{api}/datahub/datasets/{ds['id']}/submit", headers=h))
     t = next(x for x in ok(c.get(f"{api}/admin/reviews", headers=root)) if x["kind"] == "dataset_publish")
     ok(c.post(f"{api}/admin/reviews/{t['id']}/decide", headers=root, json={"approve": True, "note": "Conforme"}))
-    buyer = register("ia@sentinya.io", "BioModel Labs", "US", kind="company")
+    buyer = register("ia@sentinya.io", "BioModel Labs", "US", kind="company", name="Sarah Mitchell")
     lr = ok(c.post(f"{api}/datahub/catalog/{ds['id']}/license", headers=buyer,
                    json={"intended_use": "Entraînement d'un modèle de fonctions microbiennes des sols"}))
     t = next(x for x in ok(c.get(f"{api}/admin/reviews", headers=root)) if x["kind"] == "license_request")
     ok(c.post(f"{api}/admin/reviews/{t['id']}/decide", headers=root, json={"approve": True}))
 
     # --- Place de marché ------------------------------------------------------------
-    kit = register("kits@sentinya.io", "BioKits Afrique", "SN", kind="company")
+    kit = register("kits@sentinya.io", "BioKits Afrique", "SN", kind="company", name="Moussa Diop")
     pub = ok(c.post(f"{api}/marketplace/publications", headers=kit, json={
         "item_type": "pipeline", "key": "biokits-amr-poultry", "name": "Résistances antibiotiques — volailles",
         "kind": "amr", "version": "1.2.0", "description": "Gènes de résistance aux antibiotiques sur amplicons, Nanopore.",
@@ -186,6 +198,71 @@ def run() -> None:
             ok(c.post(f"{api}/admin/reviews/{x['id']}/decide", headers=root, json={"approve": True}))
     ok(c.post(f"{api}/marketplace/{pub['id']}/install", headers=h))
     ok(c.post(f"{api}/marketplace/{pub['id']}/run", headers=h, json={"sample_id": ids[0]}))
+
+    # --- Portail de données : contrat utilisé, clé d'accès ------------------------------
+    c.get(f"{api}/datahub/licenses/{lr['id']}/download?format=csv", headers=buyer)
+    ok(c.post(f"{api}/keys", headers=buyer, json={"name": "Pipeline d'entraînement", "scopes": ["data:read"]}))
+
+    # --- Portail partenaires : BioKits Afrique, marque blanche, kits, client apporté ------
+    prof = ok(c.post(f"{api}/partners/apply", headers=kit, json={
+        "partner_type": "kit_maker", "brand_name": "BioKits Afrique", "brand_tagline": "Kits de prélèvement et analyses pour l'élevage ouest-africain",
+        "primary_color": "#f59e0b", "accent_color": "#10b981", "support_email": "support@biokits.example"}))
+    t = next(x for x in ok(c.get(f"{api}/admin/reviews", headers=root)) if x["kind"] == "partner_application")
+    ok(c.post(f"{api}/admin/reviews/{t['id']}/decide", headers=root, json={"approve": True, "note": "Fabricant vérifié"}))
+    water = ok(c.post(f"{api}/partners/kits", headers=kit, json={"kit_type": "water_filter", "count": 40}))["barcodes"]
+    swabs = ok(c.post(f"{api}/partners/kits", headers=kit, json={"kit_type": "swab", "count": 20}))["barcodes"]
+    c.post(f"{api}/auth/register", json={"organization_name": "Ferme avicole de Thiès", "organization_kind": "farm",
+                                         "country": "SN", "full_name": "Ibrahima Sarr", "email": "thies@sentinya.io",
+                                         "password": DEMO_PASSWORD, "referral_code": prof["referral_code"]})
+    thies = login("thies@sentinya.io")
+    c.post(f"{api}/auth/register", json={"organization_name": "Aquaculture Saint-Louis", "organization_kind": "farm",
+                                         "country": "SN", "full_name": "Fatou Ndiaye", "email": "stlouis@sentinya.io",
+                                         "password": DEMO_PASSWORD, "referral_code": prof["referral_code"]})
+    stl = login("stlouis@sentinya.io")
+    clients = {x["name"]: x["id"] for x in ok(c.get(f"{api}/partners/clients", headers=kit))}
+    ok(c.post(f"{api}/partners/kits/sell", headers=kit, json={"barcodes": water[:12], "client_org_id": clients["Ferme avicole de Thiès"]}))
+    ok(c.post(f"{api}/partners/kits/sell", headers=kit, json={"barcodes": swabs[:8], "client_org_id": clients["Aquaculture Saint-Louis"]}))
+    ok(c.post(f"{api}/partners/kits/sell", headers=kit, json={"barcodes": water[12:18]}))
+    ts = ok(c.post(f"{api}/surveillance/sites", headers=thies, json={"name": "Poulailler Thiès 1", "species": "poultry",
+                                                                     "latitude": 14.79, "longitude": -16.93, "country": "SN"}))
+
+    def client_run(hh, site_id, barcode, i, kind="pathogen_panel"):
+        sub = ok(c.post(f"{api}/field/submissions", headers=hh, json={
+            "client_id": f"mob-seed-{barcode.lower()}", "kind": "sample", "sample": {
+                "kit_barcode": barcode, "sample_type": "water" if "-W-" in barcode else "swab", "site_id": site_id}}))
+        ok(c.post(f"{api}/samples/{sub['sample_id']}/reads", headers=hh,
+                  files={"file": ("r.fastq", synthetic_fastq(1600, seed=90 + i), "text/plain")}))
+        return ok(c.post(f"{api}/analyses", headers=hh, json={"sample_id": sub["sample_id"], "kind": kind}))
+
+    for i, code in enumerate(water[:6]):
+        client_run(thies, ts["id"], code, i)
+    for i, code in enumerate(swabs[:3]):
+        client_run(stl, None, code, 10 + i, kind="metagenomics_16s")
+    with SessionLocal() as db:
+        now = datetime.now(timezone.utc)
+        old = list(db.scalars(select(PartnerSale).order_by(PartnerSale.id)))[:-4]
+        for j, sale in enumerate(old):
+            sale.created_at = now - timedelta(days=30 * (3 - j % 4) + 3)
+        db.commit()
+    biokits_org = next(x["org_id"] for x in ok(c.get(f"{api}/admin/partners", headers=root)) if x["referral_code"] == prof["referral_code"])
+    ok(c.post(f"{api}/admin/partners/{biokits_org}/commissions/paid", headers=root))
+    for i, code in enumerate(water[6:9]):
+        client_run(thies, ts["id"], code, 20 + i)
+
+    # --- Application mobile, rapports partagés, chronologie d'alerte ---------------------
+    ok(c.post(f"{api}/field/submissions", headers=h, json={
+        "client_id": "mob-seed-obs-pond", "kind": "observation",
+        "observation": {"site_id": pond["id"], "mortality_reported": False, "symptoms": ["Nage en surface"],
+                        "notes": "Eau trouble après la pluie, oxygène à contrôler"}}))
+    ok(c.post(f"{api}/field/submissions", headers=h, json={
+        "client_id": "mob-seed-traits-01", "kind": "traits",
+        "traits": {"animal_id": animals["CHEV-04"]["id"], "traits": {"weight_kg": 17.4, "body_condition": 3}}}))
+    h5 = next(a for a in ok(c.get(f"{api}/analyses", headers=h)) if a["kind"] == "pathogen_panel")
+    ok(c.post(f"{api}/analyses/{h5['id']}/shares", headers=h, json={"label": "Dr Kouassi, services vétérinaires", "expires_days": 14}))
+    confirmed = next((a for a in ok(c.get(f"{api}/surveillance/alerts", headers=h)) if a["status"] == "confirmed"), None)
+    if confirmed:
+        ok(c.post(f"{api}/surveillance/alerts/{confirmed['id']}/actions", headers=vet, json={
+            "action": "comment", "note": "Prélèvements de confirmation envoyés au laboratoire national (LANADA)."}))
 
     # --- Fédération, agent de terrain, assurance ---------------------------------------
     for name, region, url in [("Nœud Sénégal", "sn", "https://sn.sentinya.example"),
@@ -217,7 +294,8 @@ def run() -> None:
     ok(c.post(f"{api}/insurance/evaluate", headers=h))
     c.post(f"{api}/agents/chat", headers=h, json={"message": "Quel est le risque de mes élevages ?"})
 
-    print("Démo prête. Comptes (mot de passe", DEMO_PASSWORD + ") : demo@sentinya.io, vet@sentinya.io,", seed_admin)
+    print("Démo prête. Comptes (mot de passe", DEMO_PASSWORD + ") : demo@sentinya.io, vet@sentinya.io, ia@sentinya.io,",
+          "kits@sentinya.io, thies@sentinya.io,", seed_admin)
 
 
 if __name__ == "__main__":

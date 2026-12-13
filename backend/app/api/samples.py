@@ -102,6 +102,9 @@ def queue_analysis(body: AnalysisIn, user: User = Depends(require_roles(*WRITERS
                  pipeline_version=pipe.version, status="queued", params=body.params, created_by=user.id)
     db.add(a)
     db.flush()
+    from app.services.partners import on_analysis
+
+    on_analysis(db, a)
     audit(db, user, "queue_analysis", "analysis", a.id, pipeline=pipe.key)
     db.commit()
     return a

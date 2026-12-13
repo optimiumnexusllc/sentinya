@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox, Status } from "@/components/ui";
 import PassportPanel from "@/components/PassportPanel";
+import { sampleType } from "@/lib/labels";
 
 const NICHES = [
   ["soil_microbiome_eu", "Microbiomes de sols européens"],
@@ -65,7 +66,7 @@ export default function DataPage() {
           {(samples.data || []).map((s) => (
             <label key={s.id} className="flex items-center gap-2 py-0.5">
               <input type="checkbox" checked={picked.includes(s.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, s.id] : picked.filter((i) => i !== s.id))} />
-              {s.code} · {s.sample_type} · {s.country || "?"} {s.consent_data_sharing ? "" : <span className="text-xs text-rose-300">(sans consentement)</span>}
+              {s.code} · {sampleType(s.sample_type)} · {s.country || "?"} {s.consent_data_sharing ? "" : <span className="text-xs text-rose-300">(sans consentement)</span>}
             </label>
           ))}
         </div>

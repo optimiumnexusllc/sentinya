@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, API_URL, getToken } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox, Notice, PageHeader, Status } from "@/components/ui";
+import { species } from "@/lib/labels";
 
 const FIELDS: [string, string, string][] = [["susceptible", "Effectif sensible", "number"], ["cases", "Cas", "number"], ["deaths", "Morts", "number"],
   ["confirmatory_lab", "Laboratoire agréé de confirmation", "text"], ["lab_reference", "Référence du laboratoire", "text"], ["remarks", "Remarques", "text"]];
@@ -62,7 +63,7 @@ export default function DeclarationsPage() {
               <div className="flex items-center justify-between"><h2 className="h2">Déclaration #{sel.id}</h2><Status value={sel.status} /></div>
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div><dt className="label">Maladie suspectée</dt><dd className="text-white">{sel.data.disease_suspected.join(", ")}</dd></div>
-                <div><dt className="label">Espèce</dt><dd className="text-white">{sel.data.species}</dd></div>
+                <div><dt className="label">Espèce</dt><dd className="text-white">{species(sel.data.species)}</dd></div>
                 <div><dt className="label">Unité épidémiologique</dt><dd className="text-white">{sel.data.epidemiological_unit.name}</dd></div>
                 <div><dt className="label">Première détection</dt><dd className="text-white">{sel.data.first_detection_date}</dd></div>
                 <div className="col-span-2"><dt className="label">Diagnostic</dt><dd className="text-ink-200">{sel.data.diagnostic.method} — {sel.data.diagnostic.screening_result}</dd></div>

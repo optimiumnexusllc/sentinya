@@ -1,0 +1,17 @@
+{
+  "name": "Sentinya terrain",
+  "short_name": "Sentinya",
+  "description": "Prélèvements, animaux et signalements, même sans réseau.",
+  "start_url": "/terrain",
+  "scope": "/terrain",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#03050a",
+  "theme_color": "#03050a",
+  "lang": "fr",
+  "icons": [
+    { "src": "/icons/terrain-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/terrain-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/terrain-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

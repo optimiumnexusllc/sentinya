@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox } from "@/components/ui";
 import ResistancePanel from "@/components/ResistancePanel";
+import { species } from "@/lib/labels";
 
 export default function BreedingPage() {
   const animals = useApi<any[]>("/breeding/animals");
@@ -64,7 +65,7 @@ export default function BreedingPage() {
           <input className="input" placeholder="Identifiant (boucle)" required value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} />
           <div className="grid grid-cols-2 gap-2">
             <select className="input" value={form.species} onChange={(e) => setForm({ ...form, species: e.target.value })}>
-              {["goat", "sheep", "cattle", "poultry", "pig", "fish"].map((s) => <option key={s}>{s}</option>)}</select>
+              {["goat", "sheep", "cattle", "poultry", "pig", "fish"].map((s) => <option key={s} value={s}>{species(s)}</option>)}</select>
             <select className="input" value={form.sex} onChange={(e) => setForm({ ...form, sex: e.target.value })}><option value="F">Femelle</option><option value="M">Mâle</option></select>
           </div>
           <div className="grid grid-cols-2 gap-2">

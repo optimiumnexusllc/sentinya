@@ -4,17 +4,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, getToken, setToken } from "@/lib/api";
 import { Icon, Logo } from "@/components/icons";
+import { BrandInfo, BrandMark } from "@/components/Brand";
 
 type Me = { id: number; email: string; full_name: string; role: string; org_id: number | null };
 
 const GROUPS: { title: string; items: [string, string, string][] }[] = [
   { title: "Pilotage", items: [["/dashboard", "Tableau de bord", "dashboard"], ["/agent", "Assistant IA", "agent"]] },
-  { title: "Terrain", items: [["/samples", "Échantillons", "samples"], ["/analyses", "Analyses et fiabilité", "analyses"],
+  { title: "Terrain", items: [["/terrain", "Application mobile", "mobile"], ["/samples", "Échantillons", "samples"], ["/analyses", "Analyses et fiabilité", "analyses"],
     ["/edge", "Agent hors ligne", "edge"], ["/messaging", "WhatsApp, SMS, voix", "messaging"]] },
   { title: "Santé animale", items: [["/surveillance", "Surveillance", "surveillance"], ["/declarations", "Déclarations", "declarations"],
     ["/onehealth", "Réseau One Health", "onehealth"], ["/insurance", "Assurance et financement", "insurance"]] },
   { title: "Génétique", items: [["/breeding", "Sélection et résistance", "breeding"]] },
-  { title: "Données et écosystème", items: [["/data", "Données et passeports", "data"], ["/marketplace", "Pipelines et agents", "marketplace"],
+  { title: "Données et écosystème", items: [["/data", "Mes données et revenus", "data"], ["/portail", "Portail de données", "portal"], ["/partenaires", "Portail partenaires", "partner"], ["/marketplace", "Pipelines et agents", "marketplace"],
     ["/federation", "Souveraineté", "federation"]] },
   { title: "Administration", items: [["/admin", "Console", "admin"]] },
 ];
@@ -26,6 +27,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [node, setNode] = useState<any>(null);
   const [ai, setAi] = useState<any>(null);
   const [now, setNow] = useState<string>("");
+  const [menu, setMenu] = useState(false);
+  const [brand, setBrand] = useState<BrandInfo | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -35,9 +38,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     api<Me>("/auth/me").then(setMe).catch(() => router.replace("/login"));
     api("/federation/status").then(setNode).catch(() => {});
     api("/agents").then(setAi).catch(() => {});
+    api<{ brand: BrandInfo | null }>("/branding").then((b) => setBrand(b.brand)).catch(() => {});
     const t = setInterval(() => setNow(new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })), 1000);
     return () => clearInterval(t);
   }, [router]);
+
+  useEffect(() => setMenu(false), [pathname]);
 
   if (!me) {
     return (
@@ -50,13 +56,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-white/[0.06] bg-void-900/70 backdrop-blur-xl">
-        <Link href="/dashboard" className="flex items-center gap-3 px-5 py-5">
-          <Logo className="h-9 w-9" />
-          <div>
-            <div className="font-display text-lg font-semibold tracking-tight text-white">Sentinya</div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-neon">Life intelligence</div>
-          </div>
+      {menu && <div className="no-print fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setMenu(false)} />}
+      <aside className={`no-print fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col border-r border-white/[0.06] bg-void-900/95 backdrop-blur-xl transition-transform lg:sticky lg:top-0 lg:translate-x-0 lg:bg-void-900/70 ${menu ? "translate-x-0" : "-translate-x-full"}`}>
+        <Link href="/dashboard" className="block px-5 py-5">
+          {brand ? <BrandMark brand={brand} /> : (
+            <div className="flex items-center gap-3">
+              <Logo className="h-9 w-9" />
+              <div>
+                <div className="font-display text-lg font-semibold tracking-tight text-white">Sentinya</div>
+                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-neon">Life intelligence</div>
+              </div>
+            </div>
+          )}
         </Link>
         <nav className="flex-1 space-y-3 overflow-y-auto px-3 pb-3">
           {groups.map((g) => (
@@ -86,15 +97,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.06] bg-void-950/60 px-8 py-3 backdrop-blur-xl">
-          <div className="flex items-center gap-2">
-            <span className="chip"><span className="relative flex h-2 w-2"><span className="absolute h-full w-full rounded-full bg-neon animate-pulse-ring" /><span className="relative h-2 w-2 rounded-full bg-neon" /></span>Plateforme en ligne</span>
-            {node && <span className="chip">Nœud <b className="text-white">{node.node_id}</b> · région {node.region}</span>}
-            {ai && <span className="chip">IA {ai.llm_enabled ? <b className="text-neon">{ai.model}</b> : <b className="text-white">mode hors ligne</b>} · {ai.agents?.length} agents</span>}
+        <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-white/[0.06] bg-void-950/60 px-4 py-3 backdrop-blur-xl sm:px-8">
+          <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
+            <button className="btn-ghost shrink-0 px-2.5 py-1.5 lg:hidden" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" /></svg>
+            </button>
+            <span className="chip shrink-0"><span className="relative flex h-2 w-2"><span className="absolute h-full w-full rounded-full bg-neon animate-pulse-ring" /><span className="relative h-2 w-2 rounded-full bg-neon" /></span>Plateforme en ligne</span>
+            {node && <span className="chip hidden shrink-0 md:inline-flex">Nœud <b className="text-white">{node.node_id}</b> · région {node.region}</span>}
+            {ai && <span className="chip hidden shrink-0 md:inline-flex">IA {ai.llm_enabled ? <b className="text-neon">{ai.model}</b> : <b className="text-white">mode hors ligne</b>} · {ai.agents?.length} agents</span>}
           </div>
-          <div className="font-mono text-xs text-ink-400">{now}</div>
+          <div className="shrink-0 font-mono text-xs text-ink-400">{now}</div>
         </header>
-        <main className="relative flex-1 px-8 py-8">
+        <main className="relative flex-1 px-4 py-6 sm:px-8 sm:py-8">
           <div className="grid-bg pointer-events-none absolute inset-0 -z-10" />
           {children}
         </main>

@@ -60,3 +60,16 @@ body {
   .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-xs text-ink-200; }
   .mono { @apply font-mono text-xs text-ink-400; }
 }
+
+/* Impression : seul le document compte (rapports, déclarations). */
+@media print {
+  @page { margin: 12mm; }
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; background-image: none !important; }
+  body::before, body::after { display: none !important; }
+  .no-print { display: none !important; }
+  .min-h-screen { min-height: 0 !important; background: none !important; padding: 0 !important; }
+  main { padding: 0 !important; }
+  .grid-bg { display: none !important; }
+  .print-area { box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; max-width: none !important; }
+}

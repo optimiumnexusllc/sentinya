@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Badge, Gauge, Kpi, Live, PageHeader, Progress, Sparkline, Status } from "@/components/ui";
+import { species } from "@/lib/labels";
 
 const DOT: Record<string, string> = { green: "#34d399", orange: "#fbbf24", red: "#fb7185" };
 
@@ -77,7 +78,7 @@ export default function Dashboard() {
             <div className="space-y-2">
               {list.slice(0, 5).map((s) => (
                 <div key={s.id} className="flex items-center justify-between rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2 text-sm">
-                  <div><div className="text-white">{s.name}</div><div className="mono">{s.species}</div></div>
+                  <div><div className="text-white">{s.name}</div><div className="mono">{species(s.species)}</div></div>
                   <div className="text-right"><Badge level={s.risk_level} /><div className="mono mt-1">{s.risk_score}/100</div></div>
                 </div>
               ))}

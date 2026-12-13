@@ -36,7 +36,15 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
                 password_hash=hash_password(body.password))
     db.add(user)
     db.flush()
-    audit(db, user, "register", "organization", org.id)
+    if body.referral_code:
+        from app.models_interfaces import Referral
+        from app.services.partners import active_partner_by_code
+
+        partner = active_partner_by_code(db, body.referral_code)
+        if not partner:
+            raise HTTPException(422, "Code partenaire inconnu ou inactif")
+        db.add(Referral(partner_org_id=partner.org_id, client_org_id=org.id))
+    audit(db, user, "register", "organization", org.id, referral=body.referral_code)
     db.commit()
     return TokenOut(access_token=create_access_token(user.id, org.id, user.role))
 

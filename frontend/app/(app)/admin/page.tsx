@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useApi } from "@/components/useApi";
 import { Empty, ErrorBox, Stat, Status } from "@/components/ui";
+import { ORG_KINDS } from "@/lib/labels";
 
 const KIND: Record<string, string> = { alert: "Alerte sanitaire", dataset_publish: "Publication de données", license_request: "Demande de licence", analysis: "Analyse à relire", publication: "Pipeline ou agent publié" };
 
@@ -87,7 +88,7 @@ export default function AdminPage() {
           <table className="table">
             <thead><tr><th>Nom</th><th>Pays</th><th>Type</th><th>Zone</th><th>Plan</th><th>Crédits</th><th>Hébergement</th></tr></thead>
             <tbody>{orgs.map((o) => (
-              <tr key={o.id}><td>{o.name}</td><td>{o.country}</td><td>{o.kind}</td><td>{o.pricing_zone}</td><td>{o.plan}</td><td>{o.analysis_credits}</td><td>{o.data_region}</td></tr>
+              <tr key={o.id}><td>{o.name}</td><td>{o.country}</td><td>{ORG_KINDS[o.kind] || o.kind}</td><td>{o.pricing_zone}</td><td>{o.plan}</td><td>{o.analysis_credits}</td><td>{o.data_region}</td></tr>
             ))}</tbody>
           </table>
         </section>

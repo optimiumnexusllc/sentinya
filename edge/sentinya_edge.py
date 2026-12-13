@@ -12,6 +12,7 @@ Usage :
       --sample-code TERRAIN-001 --sample-type water --lat 7.69 --lon -5.03 --country CI
   python edge/sentinya_edge.py list
   python edge/sentinya_edge.py sync --api http://serveur:8000 --token JWT --device-id 1 --device-key edge_...
+  python edge/sentinya_edge.py app      # application de bureau (interface graphique locale)
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ import importlib.util
 import json
 import sqlite3
 import sys
+import threading
 import urllib.request
 import uuid
 from datetime import datetime, timezone
@@ -40,26 +42,40 @@ DEFAULT_DB = Path.home() / ".sentinya-edge" / "queue.db"
 
 
 class LocalQueue:
+    """File locale SQLite ; partageable entre les fils d'exécution de l'application de bureau."""
+
     def __init__(self, path: Path = DEFAULT_DB):
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(path)
-        self.conn.execute("CREATE TABLE IF NOT EXISTS records (local_id TEXT PRIMARY KEY, payload TEXT, "
-                          "synced INTEGER DEFAULT 0, created_at TEXT)")
+        self.lock = threading.Lock()
+        self.conn = sqlite3.connect(path, check_same_thread=False)
+        with self.lock:
+            self.conn.execute("CREATE TABLE IF NOT EXISTS records (local_id TEXT PRIMARY KEY, payload TEXT, "
+                              "synced INTEGER DEFAULT 0, created_at TEXT)")
 
     def add(self, record: dict) -> None:
-        self.conn.execute("INSERT INTO records VALUES (?, ?, 0, ?)",
-                          (record["local_id"], json.dumps(record, ensure_ascii=False), record["analyzed_at"]))
-        self.conn.commit()
+        with self.lock:
+            self.conn.execute("INSERT INTO records VALUES (?, ?, 0, ?)",
+                              (record["local_id"], json.dumps(record, ensure_ascii=False), record["analyzed_at"]))
+            self.conn.commit()
 
     def pending(self) -> list[dict]:
-        return [json.loads(p) for (p,) in self.conn.execute("SELECT payload FROM records WHERE synced = 0 ORDER BY created_at")]
+        with self.lock:
+            rows = self.conn.execute("SELECT payload FROM records WHERE synced = 0 ORDER BY created_at").fetchall()
+        return [json.loads(p) for (p,) in rows]
 
     def all(self) -> list[tuple[str, int]]:
-        return list(self.conn.execute("SELECT local_id, synced FROM records ORDER BY created_at"))
+        with self.lock:
+            return self.conn.execute("SELECT local_id, synced FROM records ORDER BY created_at").fetchall()
+
+    def records(self) -> list[tuple[dict, bool]]:
+        with self.lock:
+            rows = self.conn.execute("SELECT payload, synced FROM records ORDER BY created_at").fetchall()
+        return [(json.loads(p), bool(s)) for p, s in rows]
 
     def mark_synced(self, ids: list[str]) -> None:
-        self.conn.executemany("UPDATE records SET synced = 1 WHERE local_id = ?", [(i,) for i in ids])
-        self.conn.commit()
+        with self.lock:
+            self.conn.executemany("UPDATE records SET synced = 1 WHERE local_id = ?", [(i,) for i in ids])
+            self.conn.commit()
 
 
 def offline_report(qc: dict, detections: list[dict], risk) -> str:
@@ -70,7 +86,8 @@ def offline_report(qc: dict, detections: list[dict], risk) -> str:
     for d in detections:
         flag = " (maladie réglementée suspectée)" if d["notifiable"] else ""
         lines.append(f"- {d['target']}{flag} : {d['relative_abundance']:.2%} des lectures, confiance {d['confidence']:.0%}.")
-    lines.append(f"Risque estimé : {risk.level} ({risk.score}/100).")
+    level = {"green": "faible", "orange": "modéré", "red": "élevé"}.get(risk.level, risk.level)
+    lines.append(f"Risque estimé : {level} ({risk.score}/100).")
     lines += [f"- {r}" for r in risk.recommendations[:3]]
     lines.append("Résultat provisoire : il sera relu et confirmé après synchronisation.")
     return "\n".join(lines)
@@ -141,9 +158,17 @@ def main() -> int:
     s.add_argument("--token", required=True)
     s.add_argument("--device-id", type=int, required=True)
     s.add_argument("--device-key", required=True)
+    g = sub.add_parser("app", help="ouvre l'application de bureau hors ligne")
+    g.add_argument("--port", type=int, default=8765)
+    g.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
 
     q = LocalQueue(args.db)
+    if args.cmd == "app":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from desktop import EdgeApp, serve
+        serve(EdgeApp(q, analyze, args.db.parent), args.port, not args.no_browser)
+        return 0
     if args.cmd == "analyze":
         rec = analyze(args.fastq, args.species, {
             "code": args.sample_code, "sample_type": args.sample_type, "site_id": args.site_id,

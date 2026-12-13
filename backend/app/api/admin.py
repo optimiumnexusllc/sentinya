@@ -70,15 +70,23 @@ def decide(task_id: int, body: ReviewDecision, user: User = Depends(get_current_
         if lr:
             lr.status = "approved" if body.approve else "rejected"
             if body.approve:
+                from app.services.dataportal import ensure_terms
                 from app.services.passport import distribute
 
                 distribute(db, lr)
+                ensure_terms(db, lr)
     elif task.kind == "publication":
         from app.models_features import Publication
 
         pub = db.get(Publication, task.ref_id)
         if pub:
             pub.status = "approved" if body.approve else "rejected"
+    elif task.kind == "partner_application":
+        from app.models_interfaces import PartnerProfile
+
+        p = db.get(PartnerProfile, task.ref_id)
+        if p:
+            p.status = "active" if body.approve else "rejected"
     elif task.kind == "analysis":
         a = db.get(Analysis, task.ref_id)
         if a:

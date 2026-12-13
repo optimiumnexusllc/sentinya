@@ -58,6 +58,17 @@ Les cas suivants créent une tâche dans la file de validation (`ReviewTask`) :
 | 9 | Place de marché | `api/marketplace.py` | Publication validée par l'équipe, hôtes de confiance, outils autorisés pour les agents, rémunération éditeur |
 | 10 | Fédération | `science/federation.py`, `api/federation.py` | Requête signée et horodatée (anti-rejeu 5 min), calcul local, k-anonymat, fusion, résidence (HTTP 451) |
 
+## Les six interfaces
+
+| Interface | Code | Mécanismes clés |
+| --- | --- | --- |
+| Web laboratoire | `frontend/app/(app)/analyses/[id]`, `app/partage/[token]`, `api/reports.py`, `services/reports.py` | Rapport structuré (conclusion lisible, QC, détections, fiabilité, empreinte SHA-256) ; impression A4 ; lien de partage dont seul le haché SHA-256 est stocké, expirant (1 à 90 jours), révocable, compteur de vues ; position arrondie à 0,1° dans la version publique |
+| Mobile terrain | `frontend/app/terrain`, `lib/fieldQueue.ts`, `public/sw-terrain.js`, `api/field.py` | Application installable (manifeste, service worker) ; file IndexedDB ; envoi idempotent par `client_id` ; lecture de code-barres (BarcodeDetector, saisie manuelle sinon) ; photo réduite à 1600 px avant envoi ; cache des sites, animaux et alertes |
+| Bureau hors ligne | `edge/desktop.py`, `edge/sentinya_edge.py app`, `api/edge.py` (`device-sync`, `device-status`) | Serveur local stdlib sur 127.0.0.1 ; contrôle de l'en-tête Host (rebinding DNS), en-tête obligatoire et contrôle d'Origin sur les envois ; file SQLite partagée entre fils d'exécution ; clé de poste révocable, sans expiration de session |
+| Surveillance | `frontend/app/(app)/surveillance`, `app/mur`, `components/SiteMap.tsx`, `api/alerts.py` | Vue d'ensemble en un appel ; carte SVG sans fond externe ; machine à états des alertes (à valider → prise en charge → confirmée/écartée → clôturée, réouverture) ; confirmation d'une maladie réglementée réservée au vétérinaire ; chronologie ; synchronisation avec la file de validation |
+| Portail de données | `frontend/app/(app)/portail`, `api/dataportal.py`, `services/dataportal.py` | Enregistrements pseudonymisés (identifiant HMAC par jeu, codes retirés, position à 0,1°, mois) ; retrait du consentement effectif immédiatement ; conditions de licence (durée, plafond) ; registre des accès ; clés `sk_live_` hachées, portées, révocables |
+| Portail partenaires | `frontend/app/(app)/partenaires`, `components/Brand.tsx`, `api/partners.py`, `services/partners.py` | Candidature validée par l'équipe ; marque blanche (couleurs #RRGGBB, logo https uniquement) ; parrainage à l'inscription ; commissions automatiques et uniques (analyse : 15 % du prix catalogue ; kit activé : 2 USD) ; versement depuis la console |
+
 ## Prochaines étapes techniques
 
 1. Migrations Alembic et passage en PostgreSQL par défaut.
