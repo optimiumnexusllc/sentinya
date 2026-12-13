@@ -71,8 +71,8 @@ export default function DeclarationsPage() {
               <div className="grid grid-cols-2 gap-3">
                 {FIELDS.map(([k, l, t]) => (
                   <div key={k} className={k === "remarks" || k === "confirmatory_lab" ? "col-span-2" : ""}>
-                    <label className="label">{l}{sel.missing_fields.includes(k) && <span className="ml-1 text-amber-300">• requis</span>}</label>
-                    <input className="input" type={t} disabled={sel.status !== "draft"} value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
+                    <label className="block"><span className="label">{l}{sel.missing_fields.includes(k) && <span className="ml-1 text-amber-300">• requis</span>}</span>
+                    <input className="input" type={t} disabled={sel.status !== "draft"} value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></label>
                   </div>
                 ))}
               </div>

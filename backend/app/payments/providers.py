@@ -12,7 +12,7 @@ import time
 from urllib.parse import parse_qsl, quote
 
 from app.core.config import get_settings
-from app.payments.base import (Checkout, PayoutResult, ProviderError, ProviderInfo, SignatureError, Verification,
+from app.payments.base import (Checkout, PayoutResult, ProviderError, ProviderInfo, ProviderUncertain, SignatureError, Verification,
                                WebhookEvent, body_event_id, hmac_hex, http, loads, major, minor,
                                parse_signature_header, same)
 
@@ -32,7 +32,9 @@ def _check(resp, what: str) -> dict:
         data = {}
     if resp.status_code >= 400:
         msg = (data.get("error") or {}).get("message") if isinstance(data.get("error"), dict) else data.get("message")
-        raise ProviderError(f"{what} : refus de la passerelle ({resp.status_code}){' : ' + str(msg) if msg else ''}")
+        cls = ProviderUncertain if resp.status_code >= 500 else ProviderError
+        raise cls(f"{what} : {'erreur' if resp.status_code >= 500 else 'refus'} de la passerelle ({resp.status_code})"
+                  f"{' : ' + str(msg) if msg else ''}")
     return data
 
 

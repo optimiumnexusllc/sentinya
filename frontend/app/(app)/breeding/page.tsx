@@ -62,29 +62,29 @@ export default function BreedingPage() {
         </section>
         <form onSubmit={create} className="card space-y-3">
           <h2 className="h2">Ajouter un animal</h2>
-          <input className="input" placeholder="Identifiant (boucle)" required value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} />
+          <input aria-label="Identifiant de l'animal (boucle)" className="input" placeholder="Identifiant (boucle)" required value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} />
           <div className="grid grid-cols-2 gap-2">
-            <select className="input" value={form.species} onChange={(e) => setForm({ ...form, species: e.target.value })}>
+            <select aria-label="Espèce" className="input" value={form.species} onChange={(e) => setForm({ ...form, species: e.target.value })}>
               {["goat", "sheep", "cattle", "poultry", "pig", "fish"].map((s) => <option key={s} value={s}>{species(s)}</option>)}</select>
-            <select className="input" value={form.sex} onChange={(e) => setForm({ ...form, sex: e.target.value })}><option value="F">Femelle</option><option value="M">Mâle</option></select>
+            <select aria-label="Sexe" className="input" value={form.sex} onChange={(e) => setForm({ ...form, sex: e.target.value })}><option value="F">Femelle</option><option value="M">Mâle</option></select>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <select className="input" value={form.sire_id} onChange={(e) => setForm({ ...form, sire_id: e.target.value })}>
+            <select aria-label="Père" className="input" value={form.sire_id} onChange={(e) => setForm({ ...form, sire_id: e.target.value })}>
               <option value="">Père inconnu</option>{list.filter((a) => a.sex === "M").map((a) => <option key={a.id} value={a.id}>{a.tag}</option>)}</select>
-            <select className="input" value={form.dam_id} onChange={(e) => setForm({ ...form, dam_id: e.target.value })}>
+            <select aria-label="Mère" className="input" value={form.dam_id} onChange={(e) => setForm({ ...form, dam_id: e.target.value })}>
               <option value="">Mère inconnue</option>{list.filter((a) => a.sex === "F").map((a) => <option key={a.id} value={a.id}>{a.tag}</option>)}</select>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <input className="input" placeholder="Caractère (ex. poids_6m)" value={form.trait} onChange={(e) => setForm({ ...form, trait: e.target.value })} />
-            <input className="input" placeholder="Valeur" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} />
+            <input aria-label="Caractère mesuré" className="input" placeholder="Caractère (ex. poids_6m)" value={form.trait} onChange={(e) => setForm({ ...form, trait: e.target.value })} />
+            <input aria-label="Valeur" className="input" placeholder="Valeur" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} />
           </div>
           <button className="btn w-full">Enregistrer</button>
         </form>
       </div>
       <section className="card">
         <div className="mb-3 flex flex-wrap items-end gap-3">
-          <div><label className="label">Caractère à améliorer</label>
-            <select className="input" value={trait} onChange={(e) => setTrait(e.target.value)}>{traits.map((t) => <option key={t}>{t}</option>)}</select></div>
+          <div><label className="block"><span className="label">Caractère à améliorer</span>
+            <select className="input" value={trait} onChange={(e) => setTrait(e.target.value)}>{traits.map((t) => <option key={t}>{t}</option>)}</select></label></div>
           <button className="btn" onClick={propose} disabled={!traits.length}>Proposer des accouplements</button>
         </div>
         {plan && (

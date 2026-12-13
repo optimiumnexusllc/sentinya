@@ -21,7 +21,7 @@ export function PayOptions({ options, onPick, busy }: { options: PayOption[]; on
   return (
     <div className="grid gap-2">
       {options.map((o) => (
-        <button key={o.provider} disabled={!!busy} onClick={() => onPick(o.provider)}
+        <button key={o.provider} type="button" aria-busy={busy === o.provider} disabled={!!busy} onClick={() => onPick(o.provider)}
           className="group flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 text-left transition hover:border-neon/40 hover:bg-neon/[0.05] disabled:opacity-50">
           <span className="flex items-center gap-3">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: BRAND[o.provider] || "#fff", boxShadow: `0 0 12px ${BRAND[o.provider] || "#fff"}` }} />

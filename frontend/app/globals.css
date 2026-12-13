@@ -73,3 +73,21 @@ body {
   .grid-bg { display: none !important; }
   .print-area { box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; max-width: none !important; }
 }
+
+/* Accessibilité (WCAG 2.2 AA) : focus clavier toujours visible, animations réduites sur demande. */
+@layer base {
+  :where(a, button, select, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid #2cf2c0;
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  :where(input, textarea, select):focus-visible { outline: 2px solid #2cf2c0; outline-offset: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -296,7 +296,7 @@ function AnimalForm({ boot, onSave }: { boot: any; onSave: (k: any, p: any, t: s
   if (!animal) return (
     <div className="space-y-4">
       <h1 className="font-display text-2xl font-semibold text-white">Animaux</h1>
-      <input className="input py-3 text-base" placeholder="Rechercher un numéro de boucle" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input aria-label="Rechercher un numéro de boucle" className="input py-3 text-base" placeholder="Rechercher un numéro de boucle" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="space-y-2">
         {list.map((a: any) => (
           <button key={a.id} onClick={() => setAnimal(a)} className="card flex w-full items-center justify-between py-3 text-left">
@@ -323,7 +323,7 @@ function AnimalForm({ boot, onSave }: { boot: any; onSave: (k: any, p: any, t: s
       </div>
       <div className="card space-y-3">
         <span className="label">Santé</span>
-        <input className="input py-3" placeholder="Maladie observée (facultatif)" value={disease} onChange={(e) => setDisease(e.target.value)} />
+        <input aria-label="Maladie observée" className="input py-3" placeholder="Maladie observée (facultatif)" value={disease} onChange={(e) => setDisease(e.target.value)} />
         {disease && (
           <div className="grid grid-cols-2 gap-2">
             {[["sick", "Malade"], ["died", "Mort"], ["recovered", "Guéri"], ["exposed_healthy", "Exposé, resté sain"]].map(([k, l]) => (
@@ -368,7 +368,7 @@ function ObserveForm({ boot, onSave }: { boot: any; onSave: (k: any, p: any, t: 
             <button key={String(v)} onClick={() => setMortality(v as boolean)} className={`rounded-xl border py-3 ${mortality === v ? (v ? "border-rose-400/60 bg-rose-500/15 text-white" : "border-neon/60 bg-neon/10 text-white") : "border-white/[0.08] text-ink-200"}`}>{l as string}</button>
           ))}
         </div>
-        {mortality && <input className="input py-3" type="number" min={0} inputMode="numeric" placeholder="Nombre d'animaux morts" value={dead} onChange={(e) => setDead(e.target.value)} />}
+        {mortality && <input aria-label="Nombre d'animaux morts" className="input py-3" type="number" min={0} inputMode="numeric" placeholder="Nombre d'animaux morts" value={dead} onChange={(e) => setDead(e.target.value)} />}
       </div>
       <div className="card space-y-3">
         <span className="label">Symptômes</span>
@@ -377,7 +377,7 @@ function ObserveForm({ boot, onSave }: { boot: any; onSave: (k: any, p: any, t: 
             <button key={s} onClick={() => toggle(s)} className={`rounded-full border px-3 py-1.5 text-sm ${symptoms.includes(s) ? "border-neon/60 bg-neon/10 text-white" : "border-white/[0.08] text-ink-200"}`}>{s}</button>
           ))}
         </div>
-        <textarea className="input min-h-20" placeholder="Remarques" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <textarea aria-label="Remarques" className="input min-h-20" placeholder="Remarques" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
       <button className="btn w-full py-4 text-base" disabled={busy || !site} onClick={save}>Envoyer le signalement</button>
       <p className="text-center text-xs text-ink-400">Le risque du site est recalculé dès réception ; en cas de doute, appelez votre vétérinaire.</p>

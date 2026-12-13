@@ -56,11 +56,11 @@ export default function AnalysisReportPage() {
             <h2 className="h2">Partager en lecture seule</h2>
             <p className="mt-1 text-sm text-ink-400">Le destinataire voit le rapport sans compte. La position est arrondie à environ 10 km ; le lien expire et peut être révoqué.</p>
           </div>
-          <input className="input" placeholder="Destinataire (ex. vétérinaire, client)" value={label} onChange={(e) => setLabel(e.target.value)} />
-          <label className="label">Durée de validité</label>
+          <input aria-label="Destinataire du lien de partage" className="input" placeholder="Destinataire (ex. vétérinaire, client)" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <label className="block"><span className="label">Durée de validité</span>
           <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {[1, 7, 14, 30, 90].map((d) => <option key={d} value={d}>{d} jour{d > 1 ? "s" : ""}</option>)}
-          </select>
+          </select></label>
           <button className="btn w-full" onClick={share}>Créer un lien de partage</button>
           {link && (
             <Notice>

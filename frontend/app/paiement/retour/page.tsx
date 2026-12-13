@@ -41,7 +41,7 @@ export default function PaymentReturnPage() {
   const back = p?.purpose === "license" ? "/portail" : "/facturation";
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="card-glow w-full max-w-lg space-y-5 !p-8 text-center">
+      <div role="status" aria-live="polite" className="card-glow w-full max-w-lg space-y-5 !p-8 text-center">
         <Logo className="mx-auto h-12 w-12" />
         {err && <p className="text-rose-200">{err}</p>}
         {!p && !err && <p className="text-ink-400">Vérification du paiement…</p>}

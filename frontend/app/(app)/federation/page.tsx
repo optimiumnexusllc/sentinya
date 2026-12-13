@@ -57,7 +57,7 @@ export default function FederationPage() {
           </section>
           <section className="card space-y-3">
             <h2 className="h2">Requête fédérée</h2>
-            <div className="flex gap-2"><select className="input" value={query} onChange={(e) => setQuery(e.target.value)}>
+            <div className="flex gap-2"><select aria-label="Requête fédérée" className="input" value={query} onChange={(e) => setQuery(e.target.value)}>
               <option value="sample_counts">Échantillons partageables par pays et type</option><option value="detection_counts">Détections par pays et cible</option></select>
               <button className="btn" onClick={fanout}>Interroger</button></div>
             <ErrorBox error={error} />

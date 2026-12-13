@@ -31,16 +31,16 @@ function BrandForm({ value, onChange }: { value: typeof EMPTY_BRAND; onChange: (
   const set = (k: keyof typeof EMPTY_BRAND) => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ ...value, [k]: e.target.value });
   return (
     <div className="space-y-3">
-      <div><label className="label">Nom de marque</label><input className="input" required minLength={2} value={value.brand_name} onChange={set("brand_name")} /></div>
-      <div><label className="label">Signature</label><input className="input" value={value.brand_tagline} onChange={set("brand_tagline")} placeholder="Ex. La biosécurité à portée de main" /></div>
+      <div><label className="block"><span className="label">Nom de marque</span><input className="input" required minLength={2} value={value.brand_name} onChange={set("brand_name")} /></label></div>
+      <div><label className="block"><span className="label">Signature</span><input className="input" value={value.brand_tagline} onChange={set("brand_tagline")} placeholder="Ex. La biosécurité à portée de main" /></label></div>
       <div className="grid grid-cols-2 gap-3">
         {(["primary_color", "accent_color"] as const).map((k) => (
           <div key={k}><label className="label">{k === "primary_color" ? "Couleur principale" : "Couleur d'accent"}</label>
-            <div className="flex gap-2"><input type="color" className="h-10 w-12 cursor-pointer rounded-lg border border-white/10 bg-transparent" value={value[k]} onChange={set(k)} />
-              <input className="input font-mono" value={value[k]} onChange={set(k)} /></div></div>))}
+            <div className="flex gap-2"><input aria-label={k === "primary_color" ? "Couleur principale" : "Couleur d'accent"} type="color" className="h-10 w-12 cursor-pointer rounded-lg border border-white/10 bg-transparent" value={value[k]} onChange={set(k)} />
+              <input aria-label={(k === "primary_color" ? "Couleur principale" : "Couleur d'accent") + ", code hexadécimal"} className="input font-mono" value={value[k]} onChange={set(k)} /></div></div>))}
       </div>
-      <div><label className="label">Logo (adresse https)</label><input className="input" value={value.logo_url} onChange={set("logo_url")} placeholder="https://…/logo.svg" /></div>
-      <div><label className="label">E-mail d'assistance</label><input className="input" type="email" value={value.support_email} onChange={set("support_email")} /></div>
+      <div><label className="block"><span className="label">Logo (adresse https)</span><input className="input" value={value.logo_url} onChange={set("logo_url")} placeholder="https://…/logo.svg" /></label></div>
+      <div><label className="block"><span className="label">E-mail d'assistance</span><input className="input" type="email" value={value.support_email} onChange={set("support_email")} /></label></div>
     </div>
   );
 }
@@ -116,9 +116,9 @@ export default function PartnersPage() {
       <form onSubmit={submitApply} className="grid gap-6 lg:grid-cols-2">
         <section className="card space-y-3">
           <h2 className="h2">Candidature</h2>
-          <div><label className="label">Type de partenaire</label>
+          <div><label className="block"><span className="label">Type de partenaire</span>
             <select className="input" value={apply.partner_type} onChange={(e) => setApply({ ...apply, partner_type: e.target.value })}>
-              {Object.entries(TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+              {Object.entries(TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label></div>
           <BrandForm value={apply} onChange={(v) => setApply({ ...apply, ...v })} />
           <ErrorBox error={err} />
           <button className="btn w-full">Envoyer la candidature</button>
@@ -200,16 +200,16 @@ export default function PartnersPage() {
             <form onSubmit={makeKits} className="card space-y-3">
               <h2 className="h2">Créer un lot de kits</h2>
               <p className="text-sm text-ink-400">Chaque kit reçoit un code-barres unique, lisible par l'application terrain.</p>
-              <select className="input" value={batch.kit_type} onChange={(e) => setBatch({ ...batch, kit_type: e.target.value })}>{Object.entries(KIT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <input className="input" type="number" min={1} max={1000} value={batch.count} onChange={(e) => setBatch({ ...batch, count: Number(e.target.value) })} />
+              <select aria-label="Type de kit" className="input" value={batch.kit_type} onChange={(e) => setBatch({ ...batch, kit_type: e.target.value })}>{Object.entries(KIT_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <input aria-label="Nombre de kits à générer" className="input" type="number" min={1} max={1000} value={batch.count} onChange={(e) => setBatch({ ...batch, count: Number(e.target.value) })} />
               <button className="btn w-full" disabled={!active || me.partner_type === "contributor_network"}>Générer les codes</button>
             </form>
             <form onSubmit={sellKits} className="card space-y-3">
               <h2 className="h2">Enregistrer une vente</h2>
-              <select className="input" value={sell.client} onChange={(e) => setSell({ ...sell, client: e.target.value })}>
+              <select aria-label="Client" className="input" value={sell.client} onChange={(e) => setSell({ ...sell, client: e.target.value })}>
                 <option value="">Client hors réseau Sentinya</option>
                 {(clients.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-              <input className="input" type="number" min={1} value={sell.n} onChange={(e) => setSell({ ...sell, n: Number(e.target.value) })} />
+              <input aria-label="Nombre de kits vendus" className="input" type="number" min={1} value={sell.n} onChange={(e) => setSell({ ...sell, n: Number(e.target.value) })} />
               <button className="btn-ghost w-full" disabled={!active}>Marquer {sell.n} kit{sell.n > 1 ? "s" : ""} vendus</button>
             </form>
           </div>

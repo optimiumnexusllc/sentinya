@@ -130,7 +130,7 @@ export default function SurveillancePage() {
             <div className="flex items-start justify-between gap-3"><h2 className="h2">{alert.title}</h2><Status value={alert.status} /></div>
             {alert.notifiable && <Notice tone="amber">Maladie réglementée : seul un vétérinaire peut confirmer. La confirmation prépare la déclaration officielle.</Notice>}
             {alert.recommendations.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm text-ink-200">{alert.recommendations.map((r: string) => <li key={r}>{r}</li>)}</ul>}
-            <textarea className="input min-h-20" placeholder="Note (obligatoire pour écarter une alerte)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <textarea aria-label="Note sur l'alerte" className="input min-h-20" placeholder="Note (obligatoire pour écarter une alerte)" value={note} onChange={(e) => setNote(e.target.value)} />
             <div className="flex flex-wrap gap-2">
               {(ACTIONS[alert.status] || []).map(([a, l, cls]) => (
                 <button key={a} className={cls} disabled={a === "confirm" && alert.notifiable && me.data?.role !== "veterinarian"}
@@ -158,14 +158,14 @@ export default function SurveillancePage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <form onSubmit={createSite} className="card space-y-3">
           <h2 className="h2">Ajouter un site</h2>
-          <input className="input" placeholder="Nom du site" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <select className="input" value={form.species} onChange={(e) => setForm({ ...form, species: e.target.value })}>
+          <input aria-label="Nom du site" className="input" placeholder="Nom du site" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <select aria-label="Espèce" className="input" value={form.species} onChange={(e) => setForm({ ...form, species: e.target.value })}>
             {Object.entries(SPECIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
           <div className="grid grid-cols-3 gap-2">
-            <input className="input" placeholder="Latitude" inputMode="decimal" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
-            <input className="input" placeholder="Longitude" inputMode="decimal" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
-            <input className="input" placeholder="Pays" maxLength={2} value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} />
+            <input aria-label="Latitude" className="input" placeholder="Latitude" inputMode="decimal" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
+            <input aria-label="Longitude" className="input" placeholder="Longitude" inputMode="decimal" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
+            <input aria-label="Pays, code à deux lettres" className="input" placeholder="Pays" maxLength={2} value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value.toUpperCase() })} />
           </div>
           <div className="flex gap-2"><button className="btn flex-1">Ajouter</button>
             <button type="button" className="btn-ghost flex-1" onClick={async () => setPlan(await api("/surveillance/sampling-plan", { method: "POST", json: { species: form.species } }))}>Plan de prélèvement</button></div>

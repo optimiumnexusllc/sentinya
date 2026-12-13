@@ -108,7 +108,7 @@ export default function AdminPaymentsPage() {
                 <tbody>{(d?.payable.contributors || []).map((x: any) => (
                   <tr key={x.id}><td><div className="text-white">{x.organization}</div><div className="mono">{x.collector || "compte de l'organisation"}</div></td>
                     <td className="font-mono">{usd(x.amount_usd)}</td>
-                    <td><select className="input py-1.5 text-xs" value={prov[`c${x.id}`] || payoutProviders[0]?.key || ""} onChange={(e) => setProv({ ...prov, [`c${x.id}`]: e.target.value })}>
+                    <td><select aria-label={`Passerelle de versement pour ${x.collector || x.organization}`} className="input py-1.5 text-xs" value={prov[`c${x.id}`] || payoutProviders[0]?.key || ""} onChange={(e) => setProv({ ...prov, [`c${x.id}`]: e.target.value })}>
                       {payoutProviders.map((p: any) => <option key={p.key} value={p.key}>{p.key}</option>)}</select></td>
                     <td className="text-right"><button className="btn px-3 py-1.5 text-xs" disabled={!x.beneficiary_ready || !payoutProviders.length}
                       onClick={() => payout({ kind: "contributor", payout_id: x.id, provider: prov[`c${x.id}`] || payoutProviders[0]?.key }, `${usd(x.amount_usd)} à ${x.collector || x.organization}`)}>Verser</button></td></tr>))}</tbody></table>
@@ -145,11 +145,11 @@ export default function AdminPaymentsPage() {
           <section className="card space-y-3">
             <h2 className="h2">Taux de change (1 USD =)</h2>
             <p className="text-xs text-ink-400">Les prix sont fixés en dollars puis convertis dans la devise de la passerelle. Mettez ces taux à jour régulièrement.</p>
-            <textarea className="input min-h-64 font-mono text-xs" value={fx} onChange={(e) => setFx(e.target.value)} />
+            <textarea aria-label="Taux de change, un par ligne au format DEVISE=taux" className="input min-h-64 font-mono text-xs" value={fx} onChange={(e) => setFx(e.target.value)} />
           </section>
           <section className="card space-y-3">
             <h2 className="h2">Offres de crédits</h2>
-            <textarea className="input min-h-64 font-mono text-xs" value={packs} onChange={(e) => setPacks(e.target.value)} />
+            <textarea aria-label="Offres de crédits au format JSON" className="input min-h-64 font-mono text-xs" value={packs} onChange={(e) => setPacks(e.target.value)} />
             <button className="btn w-full" onClick={saveSettings}>Enregistrer taux et offres</button>
           </section>
           <section className="card space-y-3">

@@ -58,21 +58,21 @@ export default function SamplesPage() {
     <div className="space-y-6">
       <div><div className="kicker mb-2">Terrain</div><h1 className="h1">Échantillons</h1><p className="mt-1.5 text-sm text-ink-400">Chaque échantillon reçoit un passeport infalsifiable dès sa collecte.</p></div>
       <form onSubmit={create} className="card grid gap-3 md:grid-cols-4">
-        <div><label className="label">Code</label><input className="input" required value={form.code} onChange={set("code")} /></div>
-        <div><label className="label">Type</label>
+        <div><label className="block"><span className="label">Code</span><input className="input" required value={form.code} onChange={set("code")} /></label></div>
+        <div><label className="block"><span className="label">Type</span>
           <select className="input" value={form.sample_type} onChange={set("sample_type")}>
             {["water", "air", "soil", "swab", "tissue", "blood", "feather", "leaf", "feces", "surface"].map((t) => <option key={t} value={t}>{sampleType(t)}</option>)}
-          </select></div>
-        <div><label className="label">Site</label>
+          </select></label></div>
+        <div><label className="block"><span className="label">Site</span>
           <select className="input" value={form.site_id} onChange={set("site_id")}>
             <option value="">—</option>{(sites.data || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select></div>
-        <div><label className="label">Plateforme</label>
-          <select className="input" value={form.platform} onChange={set("platform")}><option value="nanopore">Nanopore</option><option value="illumina">Illumina</option><option value="sanger">Sanger</option></select></div>
-        <div><label className="label">Latitude</label><input className="input" value={form.latitude} onChange={set("latitude")} /></div>
-        <div><label className="label">Longitude</label><input className="input" value={form.longitude} onChange={set("longitude")} /></div>
-        <div><label className="label">Pays (ISO)</label><input className="input" maxLength={2} value={form.country} onChange={set("country")} /></div>
-        <div><label className="label">Autorisation d'accès (Nagoya)</label><input className="input" value={form.access_permit_ref} onChange={set("access_permit_ref")} /></div>
+          </select></label></div>
+        <div><label className="block"><span className="label">Plateforme</span>
+          <select className="input" value={form.platform} onChange={set("platform")}><option value="nanopore">Nanopore</option><option value="illumina">Illumina</option><option value="sanger">Sanger</option></select></label></div>
+        <div><label className="block"><span className="label">Latitude</span><input className="input" value={form.latitude} onChange={set("latitude")} /></label></div>
+        <div><label className="block"><span className="label">Longitude</span><input className="input" value={form.longitude} onChange={set("longitude")} /></label></div>
+        <div><label className="block"><span className="label">Pays (ISO)</span><input className="input" maxLength={2} value={form.country} onChange={set("country")} /></label></div>
+        <div><label className="block"><span className="label">Autorisation d'accès (Nagoya)</span><input className="input" value={form.access_permit_ref} onChange={set("access_permit_ref")} /></label></div>
         <label className="flex items-center gap-2 text-sm md:col-span-3"><input type="checkbox" checked={form.consent_data_sharing} onChange={set("consent_data_sharing")} />
           Le contributeur consent au partage anonymisé de ses données (place de marché, avec partage des revenus)</label>
         <button className="btn">Enregistrer</button>
@@ -87,8 +87,8 @@ export default function SamplesPage() {
               <tr key={s.id}>
                 <td className="font-medium">{s.code}</td><td>{sampleType(s.sample_type)}</td><td>{s.country || "—"}</td>
                 <td>{s.consent_data_sharing ? "Oui" : "Non"}</td><td><Status value={s.status} /></td>
-                <td><input type="file" accept=".fastq,.fq,.gz" className="text-xs text-ink-400 file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-ink-50" onChange={(e) => e.target.files?.[0] && upload(s.id, e.target.files[0])} /></td>
-                <td><select className="input py-1 text-xs" defaultValue="" onChange={(e) => e.target.value && queue(s.id, e.target.value)}>
+                <td><input aria-label={`Déposer un fichier FASTQ pour ${s.code}`} type="file" accept=".fastq,.fq,.gz" className="text-xs text-ink-400 file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-ink-50" onChange={(e) => e.target.files?.[0] && upload(s.id, e.target.files[0])} /></td>
+                <td><select aria-label={`Lancer une analyse pour ${s.code}`} className="input py-1 text-xs" defaultValue="" onChange={(e) => e.target.value && queue(s.id, e.target.value)}>
                   <option value="">Lancer…</option><option value="pathogen_panel">Panel pathogènes</option><option value="metagenomics_16s">Métagénomique 16S</option>
                   <option value="barcoding">Barcoding</option><option value="genotyping">Génotypage</option></select></td>
                 <td>{s.consent_data_sharing && <button className="btn-danger text-xs" onClick={() => withdraw(s.id)}>Retirer le consentement</button>}</td>

@@ -77,20 +77,20 @@ export default function MarketplacePage() {
       )}
       {tab === "publish" && (
         <form onSubmit={publish} className="card grid gap-3 md:grid-cols-2">
-          <div><label className="label">Type</label><select className="input" value={form.item_type} onChange={(e) => setForm({ ...form, item_type: e.target.value })}><option value="pipeline">Pipeline</option><option value="agent">Agent</option></select></div>
-          <div><label className="label">Clé unique</label><input className="input" placeholder="mon-pipeline-amr" value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} /></div>
-          <div><label className="label">Nom</label><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-          <div><label className="label">Type d&apos;analyse ou domaine</label><input className="input" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} /></div>
-          <div><label className="label">Version</label><input className="input" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} /></div>
-          <div><label className="label">Prix par exécution (USD)</label><input className="input" type="number" value={form.price_per_run_usd} onChange={(e) => setForm({ ...form, price_per_run_usd: e.target.value })} /></div>
+          <div><label className="block"><span className="label">Type</span><select className="input" value={form.item_type} onChange={(e) => setForm({ ...form, item_type: e.target.value })}><option value="pipeline">Pipeline</option><option value="agent">Agent</option></select></label></div>
+          <div><label className="block"><span className="label">Clé unique</span><input className="input" placeholder="mon-pipeline-amr" value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} /></label></div>
+          <div><label className="block"><span className="label">Nom</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label></div>
+          <div><label className="block"><span className="label">Type d&apos;analyse ou domaine</span><input className="input" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} /></label></div>
+          <div><label className="block"><span className="label">Version</span><input className="input" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} /></label></div>
+          <div><label className="block"><span className="label">Prix par exécution (USD)</span><input className="input" type="number" value={form.price_per_run_usd} onChange={(e) => setForm({ ...form, price_per_run_usd: e.target.value })} /></label></div>
           {form.item_type === "pipeline" ? (<>
-            <div><label className="label">Code source (HTTPS, dépôt reconnu)</label><input className="input" value={form.source_url} onChange={(e) => setForm({ ...form, source_url: e.target.value })} /></div>
-            <div><label className="label">Plateformes</label><input className="input" value={form.platforms} onChange={(e) => setForm({ ...form, platforms: e.target.value })} /></div>
+            <div><label className="block"><span className="label">Code source (HTTPS, dépôt reconnu)</span><input className="input" value={form.source_url} onChange={(e) => setForm({ ...form, source_url: e.target.value })} /></label></div>
+            <div><label className="block"><span className="label">Plateformes</span><input className="input" value={form.platforms} onChange={(e) => setForm({ ...form, platforms: e.target.value })} /></label></div>
           </>) : (<>
-            <div><label className="label">Outils autorisés</label><input className="input" value={form.tools} onChange={(e) => setForm({ ...form, tools: e.target.value })} /></div>
-            <div><label className="label">Consignes</label><input className="input" value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} /></div>
+            <div><label className="block"><span className="label">Outils autorisés</span><input className="input" value={form.tools} onChange={(e) => setForm({ ...form, tools: e.target.value })} /></label></div>
+            <div><label className="block"><span className="label">Consignes</span><input className="input" value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} /></label></div>
           </>)}
-          <div className="md:col-span-2"><label className="label">Description</label><textarea className="input" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+          <div className="md:col-span-2"><label className="block"><span className="label">Description</span><textarea className="input" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label></div>
           <button className="btn md:col-span-2">Soumettre à validation</button>
         </form>
       )}

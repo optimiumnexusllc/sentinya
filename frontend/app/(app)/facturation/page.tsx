@@ -52,7 +52,7 @@ export default function BillingPage() {
           <h2 className="h2">Acheter des crédits</h2>
           <div className="grid gap-3 md:grid-cols-3">
             {(b?.packs || []).map((p: any) => (
-              <button key={p.id} onClick={() => setPack(p.id)}
+              <button key={p.id} type="button" aria-pressed={sel?.id === p.id} onClick={() => setPack(p.id)}
                 className={`rounded-2xl border p-4 text-left transition ${sel?.id === p.id ? "border-neon/50 bg-neon/[0.07] shadow-glow" : "border-white/[0.08] hover:border-white/20"}`}>
                 <div className="kicker">{p.name || p.id}</div>
                 <div className="mt-1 font-display text-3xl text-white">{p.credits}</div>
@@ -74,22 +74,22 @@ export default function BillingPage() {
           <p className="text-sm text-ink-400">Où Sentinya vous verse vos revenus de données et vos commissions de partenaire.</p>
           {acct.data?.account && <Notice>Compte actuel : {acct.data.account.holder_name} · {acct.data.account.provider} · {acct.data.account.phone || acct.data.account.account_number || acct.data.account.stripe_account}</Notice>}
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="label">Moyen</label>
+            <div><label className="block"><span className="label">Moyen</span>
               <select className="input" value={form.provider} onChange={(e) => {
                 const p = e.target.value; setForm({ ...form, provider: p, method: p === "stripe" ? "stripe" : p === "manual" ? "bank" : form.method, currency: p === "stripe" ? "USD" : form.currency });
               }}>
                 <option value="wave">Wave (mobile)</option><option value="flutterwave">Flutterwave (banque ou mobile)</option>
-                <option value="stripe">Compte Stripe connecté</option><option value="manual">Virement bancaire</option></select></div>
-            <div><label className="label">Devise</label><input className="input font-mono" maxLength={3} value={form.currency} onChange={set("currency")} /></div>
+                <option value="stripe">Compte Stripe connecté</option><option value="manual">Virement bancaire</option></select></label></div>
+            <div><label className="block"><span className="label">Devise</span><input className="input font-mono" maxLength={3} value={form.currency} onChange={set("currency")} /></label></div>
           </div>
-          <div><label className="label">Titulaire</label><input className="input" required minLength={2} value={form.holder_name} onChange={set("holder_name")} /></div>
-          {form.provider === "wave" && <div><label className="label">Numéro Wave</label><input className="input font-mono" placeholder="+2250700000001" value={form.phone} onChange={set("phone")} /></div>}
+          <div><label className="block"><span className="label">Titulaire</span><input className="input" required minLength={2} value={form.holder_name} onChange={set("holder_name")} /></label></div>
+          {form.provider === "wave" && <div><label className="block"><span className="label">Numéro Wave</span><input className="input font-mono" placeholder="+2250700000001" value={form.phone} onChange={set("phone")} /></label></div>}
           {(form.provider === "flutterwave" || form.provider === "manual") && (
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">Code banque ou opérateur</label><input className="input font-mono" value={form.bank_code} onChange={set("bank_code")} /></div>
-              <div><label className="label">Numéro de compte</label><input className="input font-mono" placeholder={acct.data?.account?.account_number || ""} value={form.account_number} onChange={set("account_number")} /></div>
+              <div><label className="block"><span className="label">Code banque ou opérateur</span><input className="input font-mono" value={form.bank_code} onChange={set("bank_code")} /></label></div>
+              <div><label className="block"><span className="label">Numéro de compte</span><input className="input font-mono" placeholder={acct.data?.account?.account_number || ""} value={form.account_number} onChange={set("account_number")} /></label></div>
             </div>)}
-          {form.provider === "stripe" && <div><label className="label">Compte Stripe connecté</label><input className="input font-mono" placeholder="acct_…" value={form.stripe_account} onChange={set("stripe_account")} /></div>}
+          {form.provider === "stripe" && <div><label className="block"><span className="label">Compte Stripe connecté</span><input className="input font-mono" placeholder="acct_…" value={form.stripe_account} onChange={set("stripe_account")} /></label></div>}
           <ErrorBox error={err} />
           {saved && <Notice>{saved}</Notice>}
           <button className="btn w-full">Enregistrer</button>

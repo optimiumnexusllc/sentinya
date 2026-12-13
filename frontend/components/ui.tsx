@@ -63,6 +63,11 @@ export function useCountUp(target: number, duration = 900) {
   const [v, setV] = useState(0);
   const from = useRef(0);
   useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setV(target);  // pas d'animation pour qui l'a demandé
+      from.current = target;
+      return;
+    }
     const start = performance.now();
     const a = from.current;
     let raf = 0;

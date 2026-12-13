@@ -236,6 +236,10 @@ def my_branding(user: User = Depends(get_current_user), db: Session = Depends(ge
 def pay_commissions(partner_org_id: int, user: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     rows = list(db.scalars(select(PartnerSale).where(PartnerSale.partner_org_id == partner_org_id,
                                                      PartnerSale.status == "pending")))
+    from app.models_payments import PayoutClaim
+
+    engaged = set(db.scalars(select(PayoutClaim.source_id).where(PayoutClaim.kind == "partner")))
+    rows = [s for s in rows if s.id not in engaged]  # déjà dans un virement en cours : ne pas payer deux fois
     for s in rows:
         s.status = "paid"
     audit(db, user, "partner_commissions_paid", "partner", partner_org_id, n=len(rows))

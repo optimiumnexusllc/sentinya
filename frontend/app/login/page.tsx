@@ -88,20 +88,20 @@ export default function LoginPage() {
           <form onSubmit={submit} className="space-y-3">
             {mode === "register" && (
               <>
-                <div><label className="label">Organisation</label><input className="input" required value={form.organization_name} onChange={set("organization_name")} /></div>
+                <div><label className="block"><span className="label">Organisation</span><input className="input" required value={form.organization_name} onChange={set("organization_name")} /></label></div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div><label className="label">Type</label>
+                  <div><label className="block"><span className="label">Type</span>
                     <select className="input" value={form.organization_kind} onChange={set("organization_kind")}>
                       <option value="laboratory">Laboratoire</option><option value="farm">Élevage</option><option value="cooperative">Coopérative</option>
                       <option value="public_health">Santé publique</option><option value="company">Entreprise</option>
-                    </select></div>
-                  <div><label className="label">Pays (ISO)</label><input className="input" maxLength={2} value={form.country} onChange={set("country")} /></div>
+                    </select></label></div>
+                  <div><label className="block"><span className="label">Pays (ISO)</span><input className="input" maxLength={2} value={form.country} onChange={set("country")} /></label></div>
                 </div>
-                <div><label className="label">Nom complet</label><input className="input" required value={form.full_name} onChange={set("full_name")} /></div>
+                <div><label className="block"><span className="label">Nom complet</span><input className="input" required value={form.full_name} onChange={set("full_name")} /></label></div>
               </>
             )}
-            <div><label className="label">E-mail</label><input className="input" type="email" required value={form.email} onChange={set("email")} /></div>
-            <div><label className="label">Mot de passe</label><input className="input" type="password" required minLength={8} value={form.password} onChange={set("password")} /></div>
+            <div><label className="block"><span className="label">E-mail</span><input className="input" type="email" required value={form.email} onChange={set("email")} /></label></div>
+            <div><label className="block"><span className="label">Mot de passe</span><input className="input" type="password" required minLength={8} value={form.password} onChange={set("password")} /></label></div>
             {error && <p className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-2 text-sm text-rose-200">{error}</p>}
             <button className="btn w-full !py-2.5" disabled={busy}>{busy ? "Connexion…" : mode === "login" ? "Se connecter" : "Créer mon espace"}</button>
           </form>

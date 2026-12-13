@@ -75,6 +75,17 @@ class PayoutAccount(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
+class PayoutClaim(Base):
+    """Verrou : une somme due (versement contributeur ou vente partenaire) n'appartient qu'à un seul virement actif."""
+
+    __tablename__ = "payout_claims"
+    __table_args__ = (UniqueConstraint("kind", "source_id", name="uq_payout_claim"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    source_id: Mapped[int] = mapped_column(Integer)
+    transfer_id: Mapped[int] = mapped_column(ForeignKey("payout_transfers.id"))
+
+
 class PayoutTransfer(Base):
     """Un décaissement : validé par l'équipe, exécuté par une passerelle, suivi jusqu'au bout."""
 

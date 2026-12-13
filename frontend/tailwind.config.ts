@@ -9,7 +9,7 @@ const config: Config = {
         neon: { DEFAULT: "#2cf2c0", soft: "#2cf2c033", deep: "#0fb68d" },
         cyan: { glow: "#38bdf8" },
         violet: { glow: "#8b5cf6" },
-        ink: { 50: "#eef4ff", 200: "#c4cfe2", 400: "#8190a8", 600: "#56627a" },
+        ink: { 50: "#eef4ff", 200: "#c4cfe2", 400: "#8190a8", 600: "#76839c" },
         brand: { 50: "#e6fff8", 100: "#b8fbe9", 500: "#2cf2c0", 600: "#16d6a6", 700: "#0fb68d", 900: "#063b30" },
       },
       fontFamily: {

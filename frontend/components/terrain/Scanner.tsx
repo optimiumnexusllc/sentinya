@@ -59,7 +59,7 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
       <div className="mx-auto mt-6 w-full max-w-sm space-y-2">
         {err && <div className="text-sm text-amber-200">{err}</div>}
         {supported === false && !err && <div className="text-sm text-ink-400">La lecture par caméra n'est pas disponible sur ce navigateur : saisissez le code.</div>}
-        <input className="input text-lg" inputMode="text" autoCapitalize="characters" placeholder="Code du kit, ex. KIT-W-0001"
+        <input aria-label="Code du kit" className="input text-lg" inputMode="text" autoCapitalize="characters" placeholder="Code du kit, ex. KIT-W-0001"
           value={manual} onChange={(e) => setManual(e.target.value)} />
         <button className="btn w-full py-3" disabled={!manual.trim()} onClick={() => onCode(manual.trim())}>Valider le code</button>
       </div>

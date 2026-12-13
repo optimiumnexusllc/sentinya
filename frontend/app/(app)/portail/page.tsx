@@ -72,7 +72,7 @@ export default function DataPortalPage() {
       {tab === "catalog" && (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
           <section className="space-y-3">
-            <input className="input" placeholder="Rechercher : sol, crevette, volaille, Afrique de l'Ouest…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input aria-label="Rechercher un jeu de données" className="input" placeholder="Rechercher : sol, crevette, volaille, Afrique de l'Ouest…" value={q} onChange={(e) => setQ(e.target.value)} />
             {list.length === 0 && <Empty>Aucun jeu de données publié pour cette recherche.</Empty>}
             {list.map((d) => (
               <button key={d.id} onClick={() => open(d.id)} className={`card w-full text-left transition hover:border-neon/30 ${detail?.id === d.id ? "border-neon/40 shadow-glow" : ""}`}>
@@ -118,8 +118,8 @@ export default function DataPortalPage() {
                 <div className="flex items-center justify-between rounded-xl border border-white/[0.06] p-3 text-sm"><span>Votre demande de licence</span><Status value={detail.my_license.status} /></div>
               ) : (
                 <div className="space-y-2">
-                  <label className="label">Usage prévu (vérifié avant accord)</label>
-                  <textarea className="input min-h-20" value={use} onChange={(e) => setUse(e.target.value)} placeholder="Ex. entraînement d'un modèle de prédiction de la fertilité des sols" />
+                  <label className="block"><span className="label">Usage prévu (vérifié avant accord)</span>
+                  <textarea className="input min-h-20" value={use} onChange={(e) => setUse(e.target.value)} placeholder="Ex. entraînement d'un modèle de prédiction de la fertilité des sols" /></label>
                   <button className="btn w-full" disabled={use.trim().length < 10} onClick={request}>Demander une licence · {usd(detail.price_usd)}</button>
                 </div>)}
               {msg && <Notice>{msg}</Notice>}
@@ -159,7 +159,7 @@ export default function DataPortalPage() {
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <section className="card space-y-4">
             <h2 className="h2">Clés d'accès</h2>
-            <form onSubmit={createKey} className="flex gap-2"><input className="input" placeholder="Nom de la clé (ex. pipeline d'entraînement)" required minLength={2} value={keyName} onChange={(e) => setKeyName(e.target.value)} /><button className="btn shrink-0">Créer</button></form>
+            <form onSubmit={createKey} className="flex gap-2"><input aria-label="Nom de la clé" className="input" placeholder="Nom de la clé (ex. pipeline d'entraînement)" required minLength={2} value={keyName} onChange={(e) => setKeyName(e.target.value)} /><button className="btn shrink-0">Créer</button></form>
             {newKey && <Notice>Clé affichée une seule fois :<br /><code className="break-all font-mono text-xs text-white">{newKey}</code></Notice>}
             <table className="table"><thead><tr><th>Nom</th><th>Préfixe</th><th>Dernière utilisation</th><th></th></tr></thead>
               <tbody>{(keys.data || []).map((k) => (

@@ -266,15 +266,20 @@ def admin_settings(body: SettingsIn, user: User = Depends(require_platform_admin
     if body.credit_packs is not None:
         seen = set()
         for pk in body.credit_packs:
+            price = pk.get("price_usd")
+            credits = pk.get("credits")
             if not re.fullmatch(r"[a-z0-9-]{2,30}", str(pk.get("id", ""))) or pk["id"] in seen or \
-                    not (isinstance(pk.get("credits"), int) and pk["credits"] > 0) or not (float(pk.get("price_usd", 0)) > 0):
+                    isinstance(credits, bool) or not isinstance(credits, int) or not 0 < credits <= 100000 or \
+                    isinstance(price, bool) or not isinstance(price, (int, float)) or not 0 < price <= 1_000_000 or \
+                    not isinstance(pk.get("name", ""), str) or len(pk.get("name", "")) > 60:
                 raise HTTPException(422, "Offre de crédits invalide")
             seen.add(pk["id"])
         row.credit_packs = body.credit_packs
     if body.routing is not None:
         for r in body.routing:
             if not isinstance(r.get("countries"), list) or not isinstance(r.get("providers"), list) or \
-                    set(r["providers"]) - set(PROVIDERS):
+                    any(not isinstance(c, str) or not re.fullmatch(r"[A-Z]{2}|\*", c) for c in r["countries"]) or \
+                    any(not isinstance(k, str) for k in r["providers"]) or set(r["providers"]) - set(PROVIDERS):
                 raise HTTPException(422, "Règle de routage invalide")
         row.routing = body.routing
     audit(db, user, "payment_settings", "payment_settings", 1)
@@ -361,6 +366,8 @@ def confirm_payout(transfer_id: int, body: ConfirmIn, user: User = Depends(requi
     t.provider_ref = body.provider_ref or t.provider_ref
     if body.succeeded:
         svc.settle_sources(db, t)
+    else:
+        svc.release_claims(db, t)
     audit(db, user, "payout_confirm", "payout_transfer", t.id, succeeded=body.succeeded)
     db.commit()
     return {"reference": t.reference, "status": t.status}

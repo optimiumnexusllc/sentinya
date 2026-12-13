@@ -81,13 +81,13 @@ export default function InsurancePage() {
         </section>
         <form onSubmit={create} className="card grid grid-cols-2 gap-3">
           <h2 className="h2 col-span-2">Nouvelle police</h2>
-          <div className="col-span-2"><label className="label">Site</label><select className="input" required value={form.site_id} onChange={(e) => setForm({ ...form, site_id: e.target.value })}>
-            <option value="">—</option>{(sites.data || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-          <div className="col-span-2"><label className="label">Assureur partenaire</label><input className="input" required value={form.insurer} onChange={(e) => setForm({ ...form, insurer: e.target.value })} /></div>
-          <div><label className="label">Niveau de déclenchement</label><select className="input" value={form.trigger_level} onChange={(e) => setForm({ ...form, trigger_level: e.target.value })}><option value="orange">Orange</option><option value="red">Rouge</option></select></div>
-          <div><label className="label">Jours consécutifs</label><input className="input" type="number" min={1} value={form.trigger_days} onChange={(e) => setForm({ ...form, trigger_days: Number(e.target.value) })} /></div>
-          <div><label className="label">Indemnité (USD)</label><input className="input" type="number" value={form.payout_usd} onChange={(e) => setForm({ ...form, payout_usd: Number(e.target.value) })} /></div>
-          <div><label className="label">Prime (USD)</label><input className="input" type="number" value={form.premium_usd} onChange={(e) => setForm({ ...form, premium_usd: Number(e.target.value) })} /></div>
+          <div className="col-span-2"><label className="block"><span className="label">Site</span><select className="input" required value={form.site_id} onChange={(e) => setForm({ ...form, site_id: e.target.value })}>
+            <option value="">—</option>{(sites.data || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div>
+          <div className="col-span-2"><label className="block"><span className="label">Assureur partenaire</span><input className="input" required value={form.insurer} onChange={(e) => setForm({ ...form, insurer: e.target.value })} /></label></div>
+          <div><label className="block"><span className="label">Niveau de déclenchement</span><select className="input" value={form.trigger_level} onChange={(e) => setForm({ ...form, trigger_level: e.target.value })}><option value="orange">Orange</option><option value="red">Rouge</option></select></label></div>
+          <div><label className="block"><span className="label">Jours consécutifs</span><input className="input" type="number" min={1} value={form.trigger_days} onChange={(e) => setForm({ ...form, trigger_days: Number(e.target.value) })} /></label></div>
+          <div><label className="block"><span className="label">Indemnité (USD)</span><input className="input" type="number" value={form.payout_usd} onChange={(e) => setForm({ ...form, payout_usd: Number(e.target.value) })} /></label></div>
+          <div><label className="block"><span className="label">Prime (USD)</span><input className="input" type="number" value={form.premium_usd} onChange={(e) => setForm({ ...form, premium_usd: Number(e.target.value) })} /></label></div>
           <button className="btn col-span-2">Créer la police</button>
         </form>
       </div>

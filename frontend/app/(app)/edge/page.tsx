@@ -52,7 +52,7 @@ export default function EdgePage() {
         </section>
         <form onSubmit={register} className="card space-y-3">
           <h2 className="h2">Enregistrer un poste</h2>
-          <input className="input" placeholder="Ex. Portable MinION — Ferme A" required value={name} onChange={(e) => setName(e.target.value)} />
+          <input aria-label="Nom du poste" className="input" placeholder="Ex. Portable MinION — Ferme A" required value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn w-full">Générer la clé du poste</button>
           <ErrorBox error={error} />
           {key && <Notice>Poste <b>#{key.id}</b>, clé affichée une seule fois :<br /><code className="break-all font-mono text-xs text-white">{key.device_key}</code>

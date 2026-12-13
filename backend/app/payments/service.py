@@ -6,15 +6,24 @@ import secrets
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import select
+import httpx
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.models import AuditLog, LicenseRequest, Organization, User
-from app.models_payments import Payment, PaymentEvent, PaymentSettings, PayoutAccount, PayoutTransfer
-from app.payments.base import ProviderError, SignatureError, Verification, WebhookEvent, minor
+from app.models_payments import Payment, PaymentEvent, PaymentSettings, PayoutAccount, PayoutClaim, PayoutTransfer
+from app.payments.base import ProviderError, ProviderUncertain, SignatureError, Verification, WebhookEvent, minor
+
+
+def _call(fn, *args):
+    """Appelle une passerelle ; une panne réseau devient une erreur à l'issue incertaine, jamais une erreur 500."""
+    try:
+        return fn(*args)
+    except httpx.HTTPError as exc:
+        raise ProviderUncertain(f"Passerelle injoignable ({type(exc).__name__})") from exc
 from app.payments.providers import PROVIDERS
 
 UEMOA = ["CI", "SN", "ML", "BF", "BJ", "TG", "NE", "GW"]
@@ -128,8 +137,8 @@ def start_checkout(db: Session, payment: Payment, provider_key: str, user: User)
     o = opts[provider_key]
     payment.provider, payment.currency, payment.amount = provider_key, o["currency"], o["amount"]
     try:
-        co = PROVIDERS[provider_key].create_checkout(payment, {"email": user.email, "name": user.full_name,
-                                                               "country": org.country})
+        co = _call(PROVIDERS[provider_key].create_checkout, payment, {"email": user.email, "name": user.full_name,
+                                                                      "country": org.country})
     except ProviderError as exc:
         payment.status, payment.failure_reason = "failed", str(exc)[:300]
         db.commit()
@@ -144,7 +153,11 @@ def start_checkout(db: Session, payment: Payment, provider_key: str, user: User)
 
 # --- Livraison --------------------------------------------------------------------
 def _fulfil(db: Session, p: Payment) -> None:
-    if p.fulfilled:
+    # Réservation atomique : deux vérifications simultanées (notification et page de retour) ne livrent qu'une fois.
+    won = db.execute(update(Payment).where(Payment.id == p.id, Payment.fulfilled.is_(False))
+                     .values(fulfilled=True).execution_options(synchronize_session=False)).rowcount
+    if not won:
+        p.fulfilled = True
         return
     if p.purpose == "credits":
         pack = next((x for x in settings_row(db).credit_packs or [] if x["id"] == p.ref_id), None)
@@ -174,6 +187,10 @@ def apply(db: Session, p: Payment, v: Verification) -> str:
     if p.status == "succeeded":
         return "already_applied"
     if v.status == "succeeded":
+        if v.amount is None or not v.currency:
+            # Sans montant ni devise confirmés par la passerelle, on ne livre pas : on revérifiera.
+            p.failure_reason = "Montant non confirmé par la passerelle"
+            return "unconfirmed"
         if (v.currency and p.currency and v.currency.upper() != p.currency.upper()) or \
                 (v.amount is not None and p.amount is not None and v.amount < p.amount):
             p.status, p.failure_reason = "failed", f"Montant ou devise différents ({v.amount} {v.currency})"
@@ -193,7 +210,7 @@ def refresh(db: Session, p: Payment) -> Payment:
     """Réconciliation : redemande le statut à la passerelle (retour du client, notification perdue)."""
     if p.status in ("pending", "failed", "cancelled") and p.provider and p.provider_ref:
         try:
-            v = PROVIDERS[p.provider].verify(p)
+            v = _call(PROVIDERS[p.provider].verify, p)
         except ProviderError:
             return p
         apply(db, p, v)
@@ -226,7 +243,7 @@ def handle_webhook(db: Session, provider_key: str, headers: dict, body: bytes) -
         db.commit()
         return {"received": True}
     try:
-        v = prov.verify(pay)  # jamais de livraison sur la seule foi de la notification
+        v = _call(prov.verify, pay)  # jamais de livraison sur la seule foi de la notification
     except ProviderError as exc:
         db.delete(rec)  # la passerelle renverra la notification : elle devra être traitée à nouveau
         db.commit()
@@ -296,15 +313,33 @@ def execute_payout(db: Session, admin: User, kind: str, source_ids: list[int], p
     db.add(t)
     db.flush()
     try:
-        r = prov.payout(t)
+        with db.begin_nested():
+            db.add_all([PayoutClaim(kind=kind, source_id=sid, transfer_id=t.id) for sid in source_ids])
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Ces sommes sont déjà engagées dans un autre virement")
+    db.commit()  # le virement et son verrou existent avant tout appel à la passerelle
+    try:
+        r = _call(prov.payout, t)
         t.provider_ref, t.status, t.error = r.provider_ref, r.status, r.error
+    except ProviderUncertain as exc:
+        # L'argent est peut-être parti : on garde le verrou et on demande une vérification humaine.
+        t.status = "processing"
+        t.error = (f"Issue incertaine ({str(exc)[:200]}). Vérifiez dans le tableau de bord {prov.info.label} "
+                   "avant de confirmer ou de déclarer l'échec.")
     except ProviderError as exc:
         t.status, t.error = "failed", str(exc)[:500]
+    if t.status == "failed":
+        release_claims(db, t)
     if t.status == "succeeded":
         settle_sources(db, t)
     audit(db, admin, "payout_execute", "payout_transfer", t.id, provider=provider_key, amount_usd=t.amount_usd, status=t.status)
     db.commit()
     return t
+
+
+def release_claims(db: Session, t: PayoutTransfer) -> None:
+    db.execute(delete(PayoutClaim).where(PayoutClaim.transfer_id == t.id))
 
 
 def settle_sources(db: Session, t: PayoutTransfer) -> None:

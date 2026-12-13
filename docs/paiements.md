@@ -30,12 +30,16 @@ l'activer ou la désactiver sans redémarrer, depuis **Administration › Paieme
 - **Chaque notification est dédupliquée**, par passerelle et par identifiant d'événement.
 - **Aucune notification n'est crue sur parole.** Sentinya interroge ensuite l'API de la passerelle pour relire le statut.
   - Les droits ne sont livrés que si la devise correspond et si le montant est au moins égal au montant attendu.
-  - Ils ne sont livrés qu'une seule fois.
+  - Ils ne sont livrés qu'une seule fois, même si la notification et la page de retour arrivent au même instant.
+  - Une réponse « payé » sans montant ni devise ne livre rien : le paiement reste en attente et sera revérifié.
 - **Les décaissements suivent quatre règles :**
   - Ils sont réservés à l'équipe Sentinya.
   - Ils exigent une confirmation explicite.
   - Ils sont plafonnés par `SENTINYA_PAYOUT_MAX_USD`.
-  - Ils sont protégés contre le double versement.
+  - Ils sont protégés contre le double versement : chaque somme due est verrouillée en base par un seul virement.
+  - Si la passerelle ne répond pas (délai, réseau, erreur 5xx), le virement reste « En cours » avec la mention
+    « issue incertaine ». Vérifiez dans le tableau de bord de la passerelle, puis cliquez « Reçu » ou « Échec » :
+    seul l'échec libère la somme pour un nouvel essai.
 - **Une licence de données n'ouvre l'accès qu'une fois payée.**
   - Avant le paiement, l'API renvoie HTTP 402.
   - Ce comportement se règle avec `SENTINYA_REQUIRE_LICENSE_PAYMENT`.

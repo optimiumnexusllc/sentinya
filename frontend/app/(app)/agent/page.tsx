@@ -66,7 +66,7 @@ export default function AgentPage() {
         {busy && <div className="text-sm text-ink-400">L'agent travaille…</div>}
       </div>
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-        <input className="input" placeholder="Votre question…" value={text} onChange={(e) => setText(e.target.value)} />
+        <input aria-label="Question à l'assistant" className="input" placeholder="Votre question…" value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn" disabled={busy}>Envoyer</button>
       </form>
     </div>

@@ -44,6 +44,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   useEffect(() => setMenu(false), [pathname]);
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
 
   if (!me) {
     return (
@@ -56,7 +62,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      {menu && <div className="no-print fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setMenu(false)} />}
+      {menu && <div aria-hidden="true" className="no-print fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setMenu(false)} />}
       <aside className={`no-print fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col border-r border-white/[0.06] bg-void-900/95 backdrop-blur-xl transition-transform lg:sticky lg:top-0 lg:translate-x-0 lg:bg-void-900/70 ${menu ? "translate-x-0" : "-translate-x-full"}`}>
         <Link href="/dashboard" className="block px-5 py-5">
           {brand ? <BrandMark brand={brand} /> : (

@@ -29,6 +29,10 @@ class ProviderError(Exception):
     """La passerelle a refusé ou n'a pas pu traiter la demande."""
 
 
+class ProviderUncertain(ProviderError):
+    """Pas de réponse exploitable (délai, réseau, erreur 5xx) : l'opération a pu être exécutée chez la passerelle."""
+
+
 class SignatureError(Exception):
     """Notification non authentique, altérée ou trop ancienne."""
 

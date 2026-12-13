@@ -43,7 +43,7 @@ export default function MessagingPage() {
       <div className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
         <section className="card space-y-4">
           <h2 className="h2">Numéro de l&apos;utilisateur</h2>
-          <div className="flex gap-2"><input className="input" placeholder="+2250700000000" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <div className="flex gap-2"><input aria-label="Numéro de l'utilisateur" className="input" placeholder="+2250700000000" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <button className="btn-ghost" onClick={savePhone}>Enregistrer</button></div>
           <div>
             <div className="label">Langues reconnues</div>
@@ -72,7 +72,7 @@ export default function MessagingPage() {
             {!thread.length && <p className="pt-20 text-center text-sm text-ink-600">Envoyez un message pour voir la réponse de Sentinya.</p>}
           </div>
           <form className="flex gap-2 border-t border-white/[0.06] p-3" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-            <input className="input" placeholder={channel === "voice" ? "Transcription du message vocal…" : "Votre message…"} value={text} onChange={(e) => setText(e.target.value)} />
+            <input aria-label="Message" className="input" placeholder={channel === "voice" ? "Transcription du message vocal…" : "Votre message…"} value={text} onChange={(e) => setText(e.target.value)} />
             <button className="btn" disabled={!me.data?.phone}>Envoyer</button>
           </form>
         </section>

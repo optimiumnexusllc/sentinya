@@ -31,7 +31,7 @@ export default function ResistancePanel({ traits }: { traits: string[] }) {
     <section className="card space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h2 className="h2">Résistance aux maladies</h2><p className="text-xs text-ink-400">Les événements sanitaires et la surveillance alimentent la sélection. Les mâles avec descendance sont évalués par test sur descendance.</p></div>
-        <div className="flex gap-2"><input className="input w-72" value={disease} onChange={(e) => setDisease(e.target.value)} /><button className="btn-ghost" onClick={load}>Classer</button></div>
+        <div className="flex gap-2"><input aria-label="Maladie à classer" className="input w-72" value={disease} onChange={(e) => setDisease(e.target.value)} /><button className="btn-ghost" onClick={load}>Classer</button></div>
       </div>
       <ErrorBox error={error} />
       {res && (
@@ -51,8 +51,8 @@ export default function ResistancePanel({ traits }: { traits: string[] }) {
           <div className="space-y-3">
             <div className="label">Index de sélection</div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="label">Poids résistance : {wRes}</label><input type="range" min={0} max={5} step={0.5} value={wRes} onChange={(e) => setWRes(Number(e.target.value))} className="w-full accent-[#2cf2c0]" /></div>
-              <div><label className="label">Poids « {trait} » : {wTrait}</label><input type="range" min={0} max={5} step={0.5} value={wTrait} onChange={(e) => setWTrait(Number(e.target.value))} className="w-full accent-[#2cf2c0]" /></div>
+              <div><label className="block"><span className="label">Poids résistance : {wRes}</span><input type="range" min={0} max={5} step={0.5} value={wRes} onChange={(e) => setWRes(Number(e.target.value))} className="w-full accent-[#2cf2c0]" /></label></div>
+              <div><label className="block"><span className="label">Poids « {trait} » : {wTrait}</span><input type="range" min={0} max={5} step={0.5} value={wTrait} onChange={(e) => setWTrait(Number(e.target.value))} className="w-full accent-[#2cf2c0]" /></label></div>
             </div>
             <button className="btn w-full" onClick={index}>Accouplements selon l&apos;index</button>
             {plan && (

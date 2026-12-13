@@ -55,13 +55,13 @@ export default function DataPage() {
       <form onSubmit={create} className="card space-y-3">
         <h2 className="h2">Constituer un jeu de données</h2>
         <div className="grid gap-3 md:grid-cols-3">
-          <input className="input" placeholder="Nom" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <select className="input" value={form.niche} onChange={(e) => setForm({ ...form, niche: e.target.value })}>{NICHES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          <select className="input" value={form.license_type} onChange={(e) => setForm({ ...form, license_type: e.target.value })}>
+          <input aria-label="Nom du jeu de données" className="input" placeholder="Nom" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <select aria-label="Niche" className="input" value={form.niche} onChange={(e) => setForm({ ...form, niche: e.target.value })}>{NICHES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <select aria-label="Type de licence" className="input" value={form.license_type} onChange={(e) => setForm({ ...form, license_type: e.target.value })}>
             <option value="non_exclusive">Licence non exclusive</option><option value="subscription">Abonnement avec mises à jour</option>
             <option value="exclusive_niche">Exclusivité sur la niche</option><option value="secure_enclave">Environnement sécurisé (sans copie)</option></select>
         </div>
-        <textarea className="input" placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        <textarea aria-label="Description" className="input" placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         <div className="max-h-48 overflow-y-auto rounded-lg border border-white/10 bg-void-900/60 p-2 text-sm">
           {(samples.data || []).map((s) => (
             <label key={s.id} className="flex items-center gap-2 py-0.5">

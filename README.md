@@ -440,7 +440,7 @@ Le score de risque du site, les alertes, les déclarations et les tâches de val
 ## Tests et qualité
 
 ```bash
-cd backend && pytest -q        # 57 tests
+cd backend && pytest -q        # 62 tests
 cd frontend && npm run build   # types et compilation
 shellcheck deploy/sentinya.sh  # script de déploiement
 ```
@@ -452,7 +452,12 @@ d'assurance, validation des publications, anti-rejeu et résidence des données.
 partage expirant et révocable, la synchronisation mobile rejouable, l'application de bureau (y compris son refus des
 requêtes venues d'autres sites), les droits sur les alertes, les plafonds de licence et les commissions des partenaires. La suite des paiements simule chaque passerelle : signatures
 valides, périmées ou falsifiées, rejeu, montant modifié, routage par pays, virement confirmé à la main, double paiement
-d'une licence, versements avec confirmation, plafond et protection contre le double versement.
+d'une licence, versements avec confirmation, plafond et protection contre le double versement, livraison unique sous
+concurrence, versement à l'issue incertaine bloqué jusqu'à décision humaine.
+
+**Accessibilité (WCAG 2.2 AA)** : chaque champ de formulaire porte un nom lisible par les lecteurs d'écran, le focus
+clavier est toujours visible, les contrastes de texte atteignent au moins 4,5:1 et les animations s'arrêtent pour qui
+les a désactivées dans son système.
 
 La CI GitHub Actions exécute à chaque modification : tests de l'API, compilation de l'interface, vérification du script
 de déploiement et de la configuration Compose, construction des images de production.
@@ -493,7 +498,7 @@ sentinya/
 │   │   ├── science/      QC, risque, génétique, conformité, fiabilité, résistance, fédération…
 │   │   ├── services/     surveillance, sélection, données, passeports, déclarations
 │   │   └── seed.py       données de démonstration
-│   └── tests/            57 tests
+│   └── tests/            62 tests
 ├── frontend/             Next.js 15 + Tailwind
 ├── edge/                 agent hors ligne : ligne de commande et application de bureau
 ├── pipelines/            Nextflow (pathogen-panel) et scripts de retour
