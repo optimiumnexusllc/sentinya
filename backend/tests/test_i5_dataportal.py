@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.core.db import SessionLocal
 from app.models_interfaces import LicenseTerms
-from tests.conftest import auth_headers, register
+from tests.conftest import auth_headers, pay_license, register
 
 
 def _published_dataset(client, h, root):
@@ -46,6 +46,10 @@ def test_buyer_portal_end_to_end(client):
     client.post(f"/api/admin/reviews/{t['id']}/decide", headers=root, json={"approve": True})
 
     c = client.get("/api/datahub/contracts", headers=buyer).json()[0]
+    assert c["awaiting_payment"] and not c["active"] and c["payment"]["amount_usd"] == 900
+    assert client.get(f"/api/datahub/licenses/{lr['id']}/download", headers=buyer).status_code == 402
+    pay_license(client, buyer, lr["id"])
+    c = client.get("/api/datahub/contracts", headers=buyer).json()[0]
     assert c["status"] == "approved" and c["active"] and c["max_downloads"] == 50 and c["downloads"] == 0
 
     r = client.get(f"/api/datahub/licenses/{lr['id']}/download?format=csv", headers=buyer)
@@ -82,3 +86,36 @@ def test_buyer_portal_end_to_end(client):
     client.delete(f"/api/keys/{key['id']}", headers=buyer)
     assert client.get("/api/v1/data/licenses", headers=kh).status_code == 401
     assert client.get("/api/v1/data/licenses", headers={"X-API-Key": "sk_live_faux"}).status_code == 401
+
+
+def test_license_paid_twice_is_not_redistributed(client, monkeypatch):
+    """Deux sessions de paiement réglées pour une même licence : une seule distribution, le doublon est signalé."""
+    from app.core.config import get_settings
+    from app.models_features import Payout
+
+    monkeypatch.setattr(get_settings(), "bank_transfer_instructions", "IBAN DEMO")
+    seller = register(client, "vendeur2@example.com", org="Réseau Sols 2", country="CI")
+    root = auth_headers(client, "root@sentinya.io", "RootPass2026!")
+    ds, _ = _published_dataset(client, seller, root)
+    buyer = register(client, "acheteur2@example.com", org="Agro IA 2", country="US")
+    lr = client.post(f"/api/datahub/catalog/{ds['id']}/license", headers=buyer, json={"intended_use": "Modèle de fertilité"}).json()
+    t = [t for t in client.get("/api/admin/reviews", headers=root).json() if t["kind"] == "license_request" and t["ref_id"] == lr["id"]][0]
+    client.post(f"/api/admin/reviews/{t['id']}/decide", headers=root, json={"approve": True})
+    ref = client.get("/api/datahub/contracts", headers=buyer).json()[0]["payment"]["reference"]
+
+    first = client.post(f"/api/payments/{ref}/checkout", headers=buyer, json={"provider": "manual"}).json()
+    assert first["status"] == "pending"
+    second_ref = pay_license(client, buyer, lr["id"])  # change d'avis : paie au bac à sable
+    assert second_ref != first["reference"]
+    with SessionLocal() as db:
+        n_payouts = db.query(Payout).count()
+    assert n_payouts > 0
+
+    # Le virement arrive quand même : il est encaissé mais ne redistribue pas.
+    late = client.post(f"/api/admin/payments/{first['reference']}/mark-paid", headers=root, json={"note": "VIR-123"}).json()
+    assert late["status"] == "succeeded" and "rembourser" in (late["failure_reason"] or "")
+    with SessionLocal() as db:
+        assert db.query(Payout).count() == n_payouts
+    # Plus de nouvelle session pour une licence déjà payée.
+    r = client.post(f"/api/payments/{first['reference']}/checkout", headers=buyer, json={"provider": "sandbox"})
+    assert r.status_code == 409

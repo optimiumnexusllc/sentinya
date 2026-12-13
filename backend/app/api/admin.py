@@ -70,11 +70,19 @@ def decide(task_id: int, body: ReviewDecision, user: User = Depends(get_current_
         if lr:
             lr.status = "approved" if body.approve else "rejected"
             if body.approve:
-                from app.services.dataportal import ensure_terms
-                from app.services.passport import distribute
+                from app.core.config import get_settings
 
-                distribute(db, lr)
-                ensure_terms(db, lr)
+                if get_settings().require_license_payment:
+                    # Facture émise : accès aux données et partage des revenus après encaissement.
+                    from app.payments.service import license_invoice
+
+                    license_invoice(db, lr)
+                else:
+                    from app.services.dataportal import ensure_terms
+                    from app.services.passport import distribute
+
+                    distribute(db, lr)
+                    ensure_terms(db, lr)
     elif task.kind == "publication":
         from app.models_features import Publication
 

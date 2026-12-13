@@ -9,7 +9,7 @@ import { BrandInfo, BrandMark } from "@/components/Brand";
 type Me = { id: number; email: string; full_name: string; role: string; org_id: number | null };
 
 const GROUPS: { title: string; items: [string, string, string][] }[] = [
-  { title: "Pilotage", items: [["/dashboard", "Tableau de bord", "dashboard"], ["/agent", "Assistant IA", "agent"]] },
+  { title: "Pilotage", items: [["/dashboard", "Tableau de bord", "dashboard"], ["/agent", "Assistant IA", "agent"], ["/facturation", "Facturation", "insurance"]] },
   { title: "Terrain", items: [["/terrain", "Application mobile", "mobile"], ["/samples", "Échantillons", "samples"], ["/analyses", "Analyses et fiabilité", "analyses"],
     ["/edge", "Agent hors ligne", "edge"], ["/messaging", "WhatsApp, SMS, voix", "messaging"]] },
   { title: "Santé animale", items: [["/surveillance", "Surveillance", "surveillance"], ["/declarations", "Déclarations", "declarations"],
@@ -17,7 +17,7 @@ const GROUPS: { title: string; items: [string, string, string][] }[] = [
   { title: "Génétique", items: [["/breeding", "Sélection et résistance", "breeding"]] },
   { title: "Données et écosystème", items: [["/data", "Mes données et revenus", "data"], ["/portail", "Portail de données", "portal"], ["/partenaires", "Portail partenaires", "partner"], ["/marketplace", "Pipelines et agents", "marketplace"],
     ["/federation", "Souveraineté", "federation"]] },
-  { title: "Administration", items: [["/admin", "Console", "admin"]] },
+  { title: "Administration", items: [["/admin", "Console", "admin"], ["/admin/paiements", "Paiements et versements", "insurance"]] },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -74,7 +74,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <div key={g.title}>
               <div className="px-3 pb-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-600">{g.title}</div>
               {g.items.map(([href, label, icon]) => {
-                const active = pathname.startsWith(href);
+                const best = groups.flatMap((x) => x.items.map((i) => i[0])).filter((h) => pathname === h || pathname.startsWith(h + "/"))
+                  .sort((a, b) => b.length - a.length)[0];
+                const active = best === href;
                 return (
                   <Link key={href} href={href}
                     className={`group relative flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition ${active

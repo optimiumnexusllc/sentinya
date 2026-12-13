@@ -38,6 +38,7 @@ Surveillance des élevages, sélection génétique, données biologiques conform
 - [Six interfaces, un seul socle](#six-interfaces-un-seul-socle)
 - [Les 10 fonctionnalités qui rendent Sentinya unique](#les-10-fonctionnalités-qui-rendent-sentinya-unique)
 - [Socle commun](#socle-commun)
+- [Paiements et versements](#paiements-et-versements)
 - [Visite guidée](#visite-guidée)
 - [Mise en production en une commande](#mise-en-production-en-une-commande)
 - [Démarrage local](#démarrage-local)
@@ -100,6 +101,38 @@ Chaque public a son interface ; toutes partagent les mêmes données, les mêmes
 | Sélection génétique | Consanguinité (Henderson), parenté génomique (VanRaden), plans d'accouplement |
 | Données | Jeux de données conformes par niche, revue de biosécurité, catalogue, licences |
 | Validation humaine et audit | Files de décisions pour alertes, publications et licences ; journal de chaque action |
+
+## Paiements et versements
+
+Sentinya encaisse les crédits d'analyse et les licences de données, puis reverse leur part aux contributeurs et aux
+partenaires. Plusieurs passerelles fonctionnent en parallèle et chaque client voit celles qui servent son pays.
+
+| Passerelle | Zone | Encaissement | Versement |
+| --- | --- | --- | --- |
+| **Stripe** | Monde (USD) | Cartes et portefeuilles, page hébergée | Stripe Connect |
+| **Wave** | Sénégal, Côte d'Ivoire, UEMOA (XOF) | Lien Wave | Vers un numéro Wave |
+| **CinetPay** | UEMOA, CEMAC, RDC, Guinée | Mobile money et cartes | — |
+| **Paystack** | Nigeria, Ghana, Kenya, Afrique du Sud | Cartes, banque, mobile money | — |
+| **Flutterwave** | Panafricain | Cartes, mobile money, banque | Mobile money et banque |
+| **Virement bancaire** | Partout | Coordonnées affichées, réception confirmée par l'équipe | Exécuté puis confirmé |
+
+- **Aucune donnée de carte chez Sentinya** : le payeur règle sur la page de la passerelle.
+- **Chaque notification est vérifiée trois fois** :
+  - sa signature HMAC est contrôlée et les notifications rejouées sont écartées ;
+  - le statut est relu auprès de la passerelle ;
+  - le montant et la devise sont comparés au montant attendu.
+- **Les droits sont livrés une seule fois.** Un double paiement de licence est signalé pour remboursement.
+- **Les licences de données s'ouvrent au paiement** (HTTP 402 avant), avec la rémunération des contributeurs.
+- **Les versements sont réservés à l'équipe** : confirmation explicite, plafond unitaire et protection contre le double versement.
+- **Les réglages se font depuis la console** : passerelles actives, routage par pays, taux de change, offres de crédits, réconciliation.
+
+| Facturation du client | Console de l'équipe : passerelles |
+| --- | --- |
+| ![Facturation](docs/screenshots/billing.png) | ![Passerelles de paiement](docs/screenshots/payments-admin.png) |
+| **Versements aux contributeurs et partenaires** | **Bac à sable de démonstration (aucun argent réel)** |
+| ![Versements](docs/screenshots/payouts-admin.png) | ![Bac à sable](docs/screenshots/checkout-sandbox.png) |
+
+Clés, adresses de notification et mise en service : **[docs/paiements.md](docs/paiements.md)**.
 
 ## Visite guidée
 
@@ -330,6 +363,10 @@ préfixées par `SENTINYA_` (voir [.env.example](.env.example)).
 | `SENTINYA_FEDERATION_SECRET` | Secret HMAC partagé entre nœuds | généré |
 | `SENTINYA_MAX_UPLOAD_MB` | Taille maximale d'un dépôt FASTQ | `512` |
 | `SENTINYA_DATABASE_URL` | Base de données (développement) | `sqlite:///./sentinya.db` |
+| `SENTINYA_STRIPE_*`, `SENTINYA_WAVE_*`, `SENTINYA_CINETPAY_*`, `SENTINYA_PAYSTACK_*`, `SENTINYA_FLUTTERWAVE_*` | Clés des passerelles de paiement ([docs/paiements.md](docs/paiements.md)) | vides |
+| `SENTINYA_BANK_TRANSFER_INSTRUCTIONS` | Coordonnées du virement bancaire | vide |
+| `SENTINYA_PAYMENTS_SANDBOX` | Passerelle de démonstration sans argent réel | `false` |
+| `SENTINYA_PAYOUT_MAX_USD` | Plafond d'un versement | `1000` |
 
 ## API
 
@@ -403,7 +440,7 @@ Le score de risque du site, les alertes, les déclarations et les tâches de val
 ## Tests et qualité
 
 ```bash
-cd backend && pytest -q        # 50 tests
+cd backend && pytest -q        # 57 tests
 cd frontend && npm run build   # types et compilation
 shellcheck deploy/sentinya.sh  # script de déploiement
 ```
@@ -413,7 +450,9 @@ entre organisations et une suite par fonctionnalité : synchronisation hors lign
 k-anonymat, webhook de messagerie, test sur descendance, chaîne des passeports, signature vétérinaire, déclencheurs
 d'assurance, validation des publications, anti-rejeu et résidence des données. Une suite par interface vérifie le
 partage expirant et révocable, la synchronisation mobile rejouable, l'application de bureau (y compris son refus des
-requêtes venues d'autres sites), les droits sur les alertes, les plafonds de licence et les commissions des partenaires.
+requêtes venues d'autres sites), les droits sur les alertes, les plafonds de licence et les commissions des partenaires. La suite des paiements simule chaque passerelle : signatures
+valides, périmées ou falsifiées, rejeu, montant modifié, routage par pays, virement confirmé à la main, double paiement
+d'une licence, versements avec confirmation, plafond et protection contre le double versement.
 
 La CI GitHub Actions exécute à chaque modification : tests de l'API, compilation de l'interface, vérification du script
 de déploiement et de la configuration Compose, construction des images de production.
@@ -426,6 +465,7 @@ de déploiement et de la configuration Compose, construction des images de produ
 - [x] Les six interfaces : web laboratoire, mobile terrain hors ligne, bureau hors ligne, surveillance, portail de données, portail partenaires
 - [x] Interface futuriste et dynamique
 - [x] Déploiement tout-en-un : HTTPS, sauvegardes, mises à jour avec retour arrière, déploiement continu
+- [x] Paiements multi-passerelles (Stripe, Wave, CinetPay, Paystack, Flutterwave, virement) et versements
 
 **Avant la mise en production commerciale**
 
@@ -433,9 +473,10 @@ de déploiement et de la configuration Compose, construction des images de produ
 - [ ] Calibrer les seuils de qualité et de risque sur des données réelles.
 - [ ] Faire relire les règles de conformité (RGPD, Nagoya, lois locales) et la liste des maladies réglementées.
 - [ ] Faire relire les messages en swahili, haoussa, dioula et wolof par des locuteurs natifs.
-- [ ] Brancher les passerelles réelles (WhatsApp Business, SMS, voix) et le paiement mobile money.
+- [ ] Brancher les passerelles de messagerie réelles (WhatsApp Business, SMS, voix).
+- [ ] Ouvrir les comptes marchands (KYC) et valider chaque passerelle de paiement en mode test avec de vraies clés.
 - [ ] Migrations Alembic, limitation de débit, supervision.
-- [ ] Facturation Stripe (abonnements, crédits à l'usage, zones tarifaires).
+- [ ] Abonnements récurrents et factures fiscales.
 - [ ] Partenariats assureurs et services vétérinaires officiels, pays par pays.
 
 ## Structure du dépôt
@@ -445,13 +486,14 @@ sentinya/
 ├── backend/
 │   ├── app/
 │   │   ├── api/          routes REST
+│   │   ├── payments/     passerelles de paiement et versements
 │   │   ├── agents/       orchestrateur et agents IA
 │   │   ├── core/         configuration, base, sécurité, audit
 │   │   ├── pipelines/    catalogue des pipelines validés
 │   │   ├── science/      QC, risque, génétique, conformité, fiabilité, résistance, fédération…
 │   │   ├── services/     surveillance, sélection, données, passeports, déclarations
 │   │   └── seed.py       données de démonstration
-│   └── tests/            50 tests
+│   └── tests/            57 tests
 ├── frontend/             Next.js 15 + Tailwind
 ├── edge/                 agent hors ligne : ligne de commande et application de bureau
 ├── pipelines/            Nextflow (pathogen-panel) et scripts de retour

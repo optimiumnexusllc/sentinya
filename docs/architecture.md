@@ -23,6 +23,9 @@
 | `/api/datahub` | Jeux de données, soumission, catalogue, demandes de licence |
 | `/api/agents` | Conversation avec les agents, liste des agents et des pipelines, historique |
 | `/api/admin` | Files de validation, décisions, audit, organisations, statistiques |
+| `/api/billing`, `/api/payments`, `/api/payout-account` | Achat de crédits, paiement d'une licence, page de retour, compte de versement |
+| `/api/payments/webhooks/{passerelle}` | Notifications signées de Stripe, Wave, CinetPay, Paystack, Flutterwave |
+| `/api/admin/payments`, `/api/admin/payouts` | Passerelles, routage, taux, réconciliation, virements reçus, versements |
 
 La documentation interactive complète est servie par l'API sur `/docs`.
 
@@ -76,3 +79,22 @@ Les cas suivants créent une tâche dans la file de validation (`ReviewTask`) :
 3. Passerelles réelles WhatsApp Business, SMS, voix et mobile money.
 4. Facturation Stripe (abonnements et usage).
 5. Exécutable unique pour l'agent hors ligne.
+
+## Paiements
+
+`app/payments/` isole chaque passerelle derrière un même adaptateur, avec quatre opérations :
+`create_checkout`, `parse_webhook`, `verify` et `payout`. Le service (`payments/service.py`) gère le reste.
+
+1. Il choisit les passerelles selon le pays et convertit le prix en dollars dans la devise de la passerelle.
+2. Il crée un `Payment`, puis redirige le payeur vers la page hébergée.
+3. À chaque notification, il vérifie la signature, puis déduplique l'événement (`PaymentEvent`, unique par passerelle et identifiant).
+4. Il relit le statut auprès de la passerelle.
+5. Il livre les droits une seule fois (`fulfilled`) : crédits d'analyse, ou licence avec ses conditions et la répartition des revenus.
+
+Les versements (`PayoutTransfer`) suivent ces règles :
+
+- ils sont lancés par l'équipe et plafonnés ;
+- ils sont confirmés soit par la passerelle, soit à la main pour un virement bancaire ;
+- les sommes ne sont marquées payées qu'une fois le versement réussi.
+
+Détails et mise en service : [paiements.md](paiements.md).

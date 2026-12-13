@@ -120,6 +120,11 @@ def consume(db: Session, lr: LicenseRequest, org_id: int, channel: str, n_record
         raise HTTPException(404, "Licence introuvable")
     if lr.status != "approved":
         raise HTTPException(403, "Licence non accordée")
+    from app.core.config import get_settings
+    from app.payments.service import license_paid
+
+    if get_settings().require_license_payment and not license_paid(db, lr):
+        raise HTTPException(402, "Licence accordée, en attente de paiement")
     t = ensure_terms(db, lr)
     now = datetime.now(timezone.utc)
     if not (_aware(t.starts_at) <= now <= _aware(t.ends_at)):

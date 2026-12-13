@@ -52,7 +52,14 @@ def contracts(user: User = Depends(get_current_user), db: Session = Depends(get_
     for lr in db.scalars(select(LicenseRequest).where(LicenseRequest.buyer_org_id == org_id)
                          .order_by(LicenseRequest.id.desc())):
         ds = db.get(Dataset, lr.dataset_id)
-        terms = dataportal.ensure_terms(db, lr) if lr.status == "approved" else None
+        from app.core.config import get_settings
+        from app.models_payments import Payment
+        from app.payments.service import license_paid
+
+        paid = lr.status == "approved" and (not get_settings().require_license_payment or license_paid(db, lr))
+        pay = db.scalar(select(Payment).where(Payment.purpose == "license", Payment.ref_id == str(lr.id))
+                        .order_by(Payment.id.desc()))
+        terms = dataportal.ensure_terms(db, lr) if paid else None
         use = dataportal.usage(db, lr)
         now = datetime.now(timezone.utc)
         active = bool(terms and dataportal._aware(terms.ends_at) >= now)
@@ -62,6 +69,8 @@ def contracts(user: User = Depends(get_current_user), db: Session = Depends(get_
             "intended_use": lr.intended_use, "requested_at": lr.created_at,
             "starts_at": terms.starts_at if terms else None, "ends_at": terms.ends_at if terms else None,
             "max_downloads": terms.max_downloads if terms else None, "active": active, **use,
+            "awaiting_payment": lr.status == "approved" and not paid,
+            "payment": {"reference": pay.reference, "status": pay.status, "amount_usd": pay.amount_usd} if pay else None,
         })
     db.commit()
     return out
@@ -157,8 +166,13 @@ def api_key_auth(scope: str):
 @router.get("/v1/data/licenses")
 def api_licenses(key: ApiKey = Depends(api_key_auth("data:read")), db: Session = Depends(get_db)):
     out = []
+    from app.core.config import get_settings
+    from app.payments.service import license_paid
+
     for lr in db.scalars(select(LicenseRequest).where(LicenseRequest.buyer_org_id == key.org_id,
                                                       LicenseRequest.status == "approved")):
+        if get_settings().require_license_payment and not license_paid(db, lr):
+            continue
         ds = db.get(Dataset, lr.dataset_id)
         t = dataportal.ensure_terms(db, lr)
         out.append({"license_id": lr.id, "dataset": ds.name, "niche": ds.niche, "ends_at": t.ends_at,

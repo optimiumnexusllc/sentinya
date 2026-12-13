@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
 from app import __version__
-from app.api import admin, agents, alerts, auth, breeding, datahub, dataportal, partners, declarations, edge, federation, insurance, marketplace, messaging, field, onehealth, reliability, reports, samples, surveillance
+from app.api import admin, agents, alerts, auth, breeding, datahub, dataportal, partners, payments, declarations, edge, federation, insurance, marketplace, messaging, field, onehealth, reliability, reports, samples, surveillance
 from app.core.config import get_settings
 from app.core.db import SessionLocal, init_db
 from app.core.security import hash_password
@@ -48,7 +48,7 @@ app.add_middleware(
 )
 
 ROUTERS = [auth.router, samples.router, surveillance.router, breeding.router, datahub.router, agents.router,
-           admin.router, edge.router, reliability.router, onehealth.router, messaging.router, declarations.router, insurance.router, marketplace.router, federation.router, reports.router, field.router, alerts.router, dataportal.router, partners.router]
+           admin.router, edge.router, reliability.router, onehealth.router, messaging.router, declarations.router, insurance.router, marketplace.router, federation.router, reports.router, field.router, alerts.router, dataportal.router, partners.router, payments.router]
 for r in ROUTERS:
     app.include_router(r, prefix="/api")
 

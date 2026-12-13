@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, API_URL, getToken } from "@/lib/api";
 import { useApi } from "@/components/useApi";
+import { PayOptions, usePay } from "@/components/PayOptions";
 import { Empty, ErrorBox, Kpi, Notice, PageHeader, Progress, Status, Tabs } from "@/components/ui";
 import { fmtDate, sampleType, usd } from "@/lib/labels";
 
@@ -21,6 +22,9 @@ export default function DataPortalPage() {
   const [keyName, setKeyName] = useState("");
   const [newKey, setNewKey] = useState<string | null>(null);
   const [origin, setOrigin] = useState("https://app.sentinya.com");
+  const [paying, setPaying] = useState<any>(null);
+  const payer = usePay();
+  async function openPay(ref: string) { setPaying(await api(`/payments/${ref}`)); }
   useEffect(() => setOrigin(window.location.origin), []);
 
   const list = useMemo(() => (catalog.data || []).filter((d) => `${d.name} ${d.niche} ${d.description}`.toLowerCase().includes(q.toLowerCase())), [catalog.data, q]);
@@ -132,14 +136,22 @@ export default function DataPortalPage() {
               <tr key={x.id}>
                 <td><div className="text-white">{x.dataset}</div><div className="mono">{usd(x.price_usd)} · demandé le {fmtDate(x.requested_at)}</div></td>
                 <td>{LICENSE[x.license_type] || x.license_type}</td>
-                <td><Status value={x.status === "approved" ? (x.active ? "active" : "expired") : x.status} /></td>
+                <td><Status value={x.status === "approved" ? (x.awaiting_payment ? "pending" : x.active ? "active" : "expired") : x.status} />{x.awaiting_payment && <div className="mt-1 text-xs text-amber-200">à payer</div>}</td>
                 <td className="mono">{x.ends_at ? `jusqu'au ${fmtDate(x.ends_at)}` : "—"}</td>
                 <td className="w-40">{x.max_downloads ? <><Progress value={x.downloads / x.max_downloads} tone={x.downloads / x.max_downloads > 0.8 ? "amber" : "neon"} /><div className="mono mt-1">{x.downloads} / {x.max_downloads}</div></> : "—"}</td>
                 <td className="mono">{x.last_access_at ? fmtDate(x.last_access_at) : "jamais"}</td>
-                <td className="whitespace-nowrap text-right">{x.active && <><button className="btn px-3 py-1.5 text-xs" onClick={() => download(x.id, "csv")}>CSV</button> <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => download(x.id, "json")}>JSON</button></>}</td>
+                <td className="whitespace-nowrap text-right">{x.awaiting_payment && x.payment && <button className="btn px-3 py-1.5 text-xs" onClick={() => openPay(x.payment.reference)}>Payer {usd(x.payment.amount_usd)}</button>}{x.active && <><button className="btn px-3 py-1.5 text-xs" onClick={() => download(x.id, "csv")}>CSV</button> <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => download(x.id, "json")}>JSON</button></>}</td>
               </tr>))}</tbody>
           </table>
           {c.length === 0 && <Empty>Aucun contrat. Demandez une licence depuis le catalogue.</Empty>}
+          {paying && (
+            <div className="mt-5 rounded-2xl border border-neon/30 bg-neon/[0.04] p-5">
+              <div className="mb-3 flex items-center justify-between"><div><div className="kicker">Régler la licence</div><div className="mt-1 text-white">{paying.description}</div></div>
+                <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setPaying(null)}>Fermer</button></div>
+              <PayOptions options={paying.options || []} busy={payer.busy} onPick={(provider) => payer.pay(`/payments/${paying.reference}/checkout`, { provider })} />
+              {payer.error && <div className="mt-2 text-sm text-rose-200">{payer.error}</div>}
+              <p className="mt-3 text-xs text-ink-400">L'accès aux données et la rémunération des contributeurs s'ouvrent dès la confirmation du paiement par la passerelle.</p>
+            </div>)}
         </section>
       )}
 

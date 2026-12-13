@@ -1,7 +1,7 @@
 """F6 — chaque échantillon a un passeport infalsifiable et ses contributeurs sont rémunérés."""
 from app.core.db import SessionLocal
 from app.models_features import PassportEvent
-from tests.conftest import auth_headers, register
+from tests.conftest import auth_headers, pay_license, register
 
 
 def test_passport_and_payouts(client):
@@ -27,6 +27,8 @@ def test_passport_and_payouts(client):
                      json={"intended_use": "Pré-entraînement d'un modèle de microbiome"}).json()
     task = [t for t in client.get("/api/admin/reviews", headers=root).json() if t["kind"] == "license_request" and t["ref_id"] == lr["id"]][0]
     client.post(f"/api/admin/reviews/{task['id']}/decide", headers=root, json={"approve": True})
+    assert client.get("/api/datahub/payouts", headers=h).json()["total_usd"] == 0  # rien avant l'encaissement
+    pay_license(client, buyer, lr["id"])
 
     pay = client.get("/api/datahub/payouts", headers=h).json()
     assert pay["total_usd"] == 400.0  # 40 % de 1 000 USD

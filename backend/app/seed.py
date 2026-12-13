@@ -32,6 +32,20 @@ def synthetic_fastq(n_reads: int = 1500, seed: int = 7) -> bytes:
 
 
 def run() -> None:
+    from app.core.config import get_settings
+
+    cfg = get_settings()
+    saved = (cfg.payments_sandbox, cfg.bank_transfer_instructions)
+    # La démo règle ses paiements dans le bac à sable : aucun argent réel ne circule.
+    cfg.payments_sandbox = True
+    cfg.bank_transfer_instructions = cfg.bank_transfer_instructions or "Démonstration : IBAN XX00 0000 0000 0000 · BIC DEMOXXXX"
+    try:
+        _run()
+    finally:
+        cfg.payments_sandbox, cfg.bank_transfer_instructions = saved
+
+
+def _run() -> None:
     init_db()
     seed_admin = "admin@sentinya.io"
     with SessionLocal() as db:
@@ -199,6 +213,19 @@ def run() -> None:
     ok(c.post(f"{api}/marketplace/{pub['id']}/install", headers=h))
     ok(c.post(f"{api}/marketplace/{pub['id']}/run", headers=h, json={"sample_id": ids[0]}))
 
+    # --- Paiements (bac à sable) : licence réglée, crédits achetés, virement en attente ----
+    def sandbox_pay(hh, ref, provider="sandbox"):
+        r = ok(c.post(f"{api}/payments/{ref}/checkout", headers=hh, json={"provider": provider}))
+        if provider == "sandbox":
+            ok(c.post(f"{api}/payments/sandbox/{r['reference']}/complete", headers=hh, json={"succeed": True}))
+        return r
+
+    invoice = next(x for x in ok(c.get(f"{api}/datahub/contracts", headers=buyer)) if x["id"] == lr["id"])["payment"]
+    sandbox_pay(buyer, invoice["reference"])
+    bought = ok(c.post(f"{api}/billing/credits", headers=h, json={"pack_id": "cooperative", "provider": "sandbox"}))
+    ok(c.post(f"{api}/payments/sandbox/{bought['reference']}/complete", headers=h, json={"succeed": True}))
+    ok(c.post(f"{api}/billing/credits", headers=h, json={"pack_id": "decouverte", "provider": "manual"}))
+
     # --- Portail de données : contrat utilisé, clé d'accès ------------------------------
     c.get(f"{api}/datahub/licenses/{lr['id']}/download?format=csv", headers=buyer)
     ok(c.post(f"{api}/keys", headers=buyer, json={"name": "Pipeline d'entraînement", "scopes": ["data:read"]}))
@@ -248,6 +275,14 @@ def run() -> None:
     ok(c.post(f"{api}/admin/partners/{biokits_org}/commissions/paid", headers=root))
     for i, code in enumerate(water[6:9]):
         client_run(thies, ts["id"], code, 20 + i)
+
+    ok(c.put(f"{api}/payout-account", headers=kit, json={"method": "mobile_money", "provider": "wave",
+                                                         "holder_name": "BioKits Afrique SARL", "phone": "+221770000042",
+                                                         "currency": "XOF"}))
+    contrib = [x for x in ok(c.get(f"{api}/admin/payments", headers=root))["payable"]["contributors"] if x["collector"]]
+    if contrib:
+        ok(c.post(f"{api}/admin/payouts", headers=root, json={"kind": "contributor", "payout_id": contrib[0]["id"],
+                                                             "provider": "sandbox", "confirm": True}))
 
     # --- Application mobile, rapports partagés, chronologie d'alerte ---------------------
     ok(c.post(f"{api}/field/submissions", headers=h, json={

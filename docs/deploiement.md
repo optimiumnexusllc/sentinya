@@ -182,6 +182,7 @@ Le fichier `/opt/sentinya/.env` est créé par le script. Modifiez-le puis lance
 | `SENTINYA_NODE_ID`, `SENTINYA_NODE_REGION`, `SENTINYA_ENFORCE_RESIDENCY`, `SENTINYA_FEDERATION_SECRET` | Déploiement souverain et fédéré |
 | `SENTINYA_MAX_UPLOAD_MB` | Taille maximale d'un dépôt FASTQ |
 | `SENTINYA_HTTP_PORT`, `SENTINYA_HTTPS_PORT` | Ports publics si 80/443 sont déjà pris (HTTPS automatique impossible hors 80/443) |
+| `SENTINYA_STRIPE_*`, `SENTINYA_WAVE_*`, `SENTINYA_CINETPAY_*`, `SENTINYA_PAYSTACK_*`, `SENTINYA_FLUTTERWAVE_*`, `SENTINYA_BANK_TRANSFER_INSTRUCTIONS` | Passerelles de paiement : clés et adresses de notification dans [paiements.md](paiements.md). `SENTINYA_PAYMENTS_SANDBOX` reste à `false` (le script le force et avertit sinon) |
 
 Variables du script : `SENTINYA_DIR`, `SENTINYA_BRANCH`, `SENTINYA_REPO`, `SENTINYA_BACKUP_KEEP`,
 `SENTINYA_HEALTH_TIMEOUT`, `SENTINYA_SKIP_DEPS=1`.

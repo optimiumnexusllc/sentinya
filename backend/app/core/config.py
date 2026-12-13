@@ -29,6 +29,29 @@ class Settings(BaseSettings):
     enforce_residency: bool = False  # refuse d'héberger les données d'une organisation d'une autre région
     federation_secret: str | None = None  # secret partagé entre nœuds pour signer les requêtes fédérées
 
+    # Paiements : chaque passerelle s'active dès que ses clés sont présentes ; les secrets ne vont jamais en base.
+    public_url: str = "http://localhost:3000"  # adresse publique de l'interface (pages de retour de paiement)
+    api_public_url: str | None = None  # adresse publique de l'API pour les webhooks (défaut : public_url)
+    payments_sandbox: bool = False  # passerelle de démonstration sans argent réel (jamais en production)
+    require_license_payment: bool = True  # une licence de données n'ouvre l'accès qu'une fois payée
+    payout_max_usd: float = 1000.0  # plafond d'un versement unitaire
+    stripe_secret_key: str | None = None  # clé restreinte rk_… recommandée
+    stripe_webhook_secret: str | None = None  # whsec_…
+    stripe_api_version: str | None = None  # vide : version par défaut du compte Stripe
+    wave_api_key: str | None = None
+    wave_webhook_secret: str | None = None
+    wave_signing_secret: str | None = None  # facultatif : signature des requêtes sortantes si activée chez Wave
+    cinetpay_api_key: str | None = None
+    cinetpay_site_id: str | None = None
+    cinetpay_secret_key: str | None = None
+    paystack_secret_key: str | None = None
+    paystack_webhook_secret: str | None = None  # whsec_… (nouvel en-tête Paystack-Signature)
+    paystack_currencies: str = "NGN,GHS,ZAR,KES,USD"
+    flutterwave_secret_key: str | None = None
+    flutterwave_webhook_hash: str | None = None
+    flutterwave_currencies: str = "NGN,GHS,KES,UGX,TZS,ZAR,XOF,XAF,USD,EUR,GBP"
+    bank_transfer_instructions: str | None = None  # virement : coordonnées affichées au payeur
+
     # Stockage des fichiers bruts (FASTQ, etc.)
     storage_dir: str = "./storage"
     max_upload_mb: int = 512

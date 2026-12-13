@@ -199,6 +199,11 @@ configure() {
   else site=":80"; url="http://$(public_ip)"; fi
   env_set SENTINYA_SITE_ADDRESS "$site"
   env_set SENTINYA_PUBLIC_URL "$url"
+  # Paiements : jamais de passerelle de démonstration en production sans le vouloir.
+  [[ -z "$(env_get SENTINYA_PAYMENTS_SANDBOX)" ]] && env_set SENTINYA_PAYMENTS_SANDBOX false
+  if [[ "$(env_get SENTINYA_PAYMENTS_SANDBOX)" == "true" ]]; then
+    warn "SENTINYA_PAYMENTS_SANDBOX=true : la passerelle de démonstration crédite sans argent réel. Désactivez-la en production."
+  fi
 
   local admin_email; admin_email=$(env_get SENTINYA_ACME_EMAIL)
   env_default SENTINYA_ACME_EMAIL "${admin_email:-admin@sentinya.io}"
