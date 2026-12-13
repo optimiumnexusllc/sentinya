@@ -59,7 +59,12 @@ l'activer ou la désactiver sans redémarrer, depuis **Administration › Paieme
 | Paystack | `https://<domaine>/api/payments/webhooks/paystack` | `SENTINYA_PAYSTACK_WEBHOOK_SECRET` (sinon la clé secrète vérifie l'ancien en-tête) |
 | Flutterwave | `https://<domaine>/api/payments/webhooks/flutterwave` | `SENTINYA_FLUTTERWAVE_WEBHOOK_HASH` |
 
-4. Pour Stripe, utilisez de préférence une **clé restreinte** (`rk_…`) limitée à Checkout Sessions en écriture et en lecture, plus Transfers si vous versez via Connect.
+4. Pour Stripe :
+   - Utilisez une **clé restreinte** (`rk_…`), jamais une clé complète (`sk_…`). Droits nécessaires : Checkout Sessions en écriture et en lecture ; Transfers en écriture et Accounts en lecture si vous versez via Connect.
+   - Abonnez le point de notification aux événements `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` et `checkout.session.expired`.
+   - La version d'API est figée sur `2026-11-18.endive` (`SENTINYA_STRIPE_API_VERSION`). Changez-la seulement après un essai en environnement de test.
+   - Développez et testez dans un **sandbox Stripe** dédié (un pour le développement, un pour l'intégration continue), pas dans le mode test partagé du compte.
+   - Versements Connect : les bénéficiaires ont des comptes connectés avec la configuration `recipient`. Avant chaque transfert, Sentinya vérifie que leur capacité `stripe_transfers` est active ; sinon, le versement est refusé sans rien envoyer.
 5. Faites un paiement de test avec chaque passerelle, puis vérifiez qu'il apparaît « Réglé » dans la console.
 6. Réglez les taux de change, les offres de crédits et le routage par pays depuis l'onglet **Réglages** de la console.
 

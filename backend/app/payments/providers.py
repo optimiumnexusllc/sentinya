@@ -96,6 +96,8 @@ class Stripe(Provider):
         }
         if customer.get("email"):
             form["customer_email"] = customer["email"]
+        if (get_settings().stripe_api_version or "")[:10] >= "2026-03-25":
+            form["integration_identifier"] = "sentinya_checkout_qvzkhmtr"  # suivi du parcours dans le tableau de bord
         with http() as c:
             data = _check(c.post(f"{self.base}/v1/checkout/sessions", data=form,
                                  headers=self._headers(f"{payment.reference}-checkout")), "Stripe")
@@ -116,11 +118,15 @@ class Stripe(Provider):
     def verify(self, payment) -> Verification:
         with http() as c:
             data = _check(c.get(f"{self.base}/v1/checkout/sessions/{quote(payment.provider_ref, safe='')}",
-                                headers=self._headers()), "Stripe")
+                                params={"expand[]": "payment_intent"}, headers=self._headers()), "Stripe")
+        pi = data.get("payment_intent") if isinstance(data.get("payment_intent"), dict) else {}
         if data.get("payment_status") in ("paid", "no_payment_required"):
             status = "succeeded"
         elif data.get("status") == "expired":
             status = "expired"
+        elif data.get("status") == "complete" and pi.get("status") in ("requires_payment_method", "canceled"):
+            # Moyen de paiement différé (prélèvement, virement) refusé après la fermeture de la page.
+            status = "failed"
         else:
             status = "pending"
         return Verification(status, data.get("amount_total"), (data.get("currency") or "").upper(), data.get("id"))
@@ -132,6 +138,15 @@ class Stripe(Provider):
         form = {"amount": str(transfer.amount), "currency": transfer.currency.lower(), "destination": acct,
                 "transfer_group": transfer.reference, "metadata[payout_reference]": transfer.reference}
         with http() as c:
+            # Accounts v2 : le compte doit pouvoir recevoir des transferts avant tout envoi.
+            acc = _check(c.get(f"{self.base}/v2/core/accounts/{quote(acct, safe='')}",
+                               params={"include[0]": "configuration.recipient"}, headers=self._headers()), "Stripe")
+            cap = ((((acc.get("configuration") or {}).get("recipient") or {}).get("capabilities") or {})
+                   .get("stripe_balance") or {}).get("stripe_transfers") or {}
+            if cap.get("status") != "active":
+                raise ProviderError(f"Le compte Stripe {acct} ne peut pas encore recevoir de transferts "
+                                    f"(capacité stripe_transfers : {cap.get('status') or 'absente'}). "
+                                    "Le bénéficiaire doit terminer son inscription Stripe.")
             data = _check(c.post(f"{self.base}/v1/transfers", data=form, headers=self._headers(transfer.reference)), "Stripe")
         return PayoutResult(data.get("id"), "succeeded")
 

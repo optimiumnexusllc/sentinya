@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     payout_max_usd: float = 1000.0  # plafond d'un versement unitaire
     stripe_secret_key: str | None = None  # clé restreinte rk_… recommandée
     stripe_webhook_secret: str | None = None  # whsec_…
-    stripe_api_version: str | None = None  # vide : version par défaut du compte Stripe
+    stripe_api_version: str | None = "2026-11-18.endive"  # version figée (recommandation Stripe) ; vide : celle du compte
     wave_api_key: str | None = None
     wave_webhook_secret: str | None = None
     wave_signing_secret: str | None = None  # facultatif : signature des requêtes sortantes si activée chez Wave

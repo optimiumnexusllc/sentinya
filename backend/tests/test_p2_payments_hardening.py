@@ -116,3 +116,62 @@ def test_settings_reject_malformed_packs_and_routing(client):
         assert client.put("/api/admin/payments/settings", headers=root, json=body).status_code == 422, body
     with SessionLocal() as db:
         assert db.query(Organization).count() >= 1
+
+
+def _stripe_wrap(gateways, capability="active", pi_status=None):
+    """Complète la passerelle simulée : comptes Connect v2 et intention de paiement d'une session."""
+    sent = {"transfers": 0, "checkout_form": None}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.host == "api.stripe.com" and req.url.path.startswith("/v2/core/accounts/"):
+            assert req.url.params.get("include[0]") == "configuration.recipient"
+            return httpx.Response(200, json={"id": req.url.path.rsplit("/", 1)[-1], "object": "v2.core.account",
+                                             "configuration": {"recipient": {"capabilities": {"stripe_balance": {
+                                                 "stripe_transfers": {"status": capability}}}}}})
+        if req.url.host == "api.stripe.com" and req.url.path == "/v1/transfers":
+            sent["transfers"] += 1
+        if req.url.host == "api.stripe.com" and req.url.path == "/v1/checkout/sessions" and req.method == "POST":
+            sent["checkout_form"] = req.content.decode()
+        if pi_status and req.url.host == "api.stripe.com" and req.url.path == "/v1/checkout/sessions/cs_test_1":
+            assert req.url.params.get("expand[]") == "payment_intent"
+            return httpx.Response(200, json={"id": "cs_test_1", "status": "complete", "payment_status": "unpaid",
+                                             "amount_total": gateways.stripe_amount, "currency": "usd",
+                                             "payment_intent": {"id": "pi_1", "status": pi_status}})
+        return gateways(req)
+
+    base.set_transport(httpx.MockTransport(handler))
+    return sent
+
+
+def test_stripe_checkout_is_tagged_and_async_failure_is_detected(client, gateways):
+    sent = _stripe_wrap(gateways, pi_status="requires_payment_method")
+    h = register(client, "sepa@example.com", org="Coop SEPA", country="US")
+    before = _credits(client, h)
+    ref = _buy(client, h, "stripe")["reference"]
+    assert "integration_identifier=sentinya_checkout_qvzkhmtr" in sent["checkout_form"]
+    assert "payment_method_types" not in sent["checkout_form"]
+    p = client.get(f"/api/payments/{ref}?refresh=true", headers=h).json()
+    assert p["status"] == "failed" and _credits(client, h) == before
+
+
+def test_stripe_payout_requires_active_transfer_capability(client, gateways):
+    root = auth_headers(client, "root@sentinya.io", "RootPass2026!")
+    h = register(client, "connect@example.com", org="Partenaire Connect", country="US")
+    org_id = client.get("/api/auth/me", headers=h).json()["org_id"]
+    assert client.put("/api/payout-account", headers=h, json={"method": "stripe", "provider": "stripe", "holder_name": "Partenaire",
+                                                              "stripe_account": "acct_1Nv0FGQ9RKHgCVdK", "currency": "USD"}).status_code == 200
+    with SessionLocal() as db:
+        po = Payout(license_request_id=1, dataset_id=1, beneficiary_org_id=org_id, collector=None,
+                    n_samples=1, amount_usd=40.0, method="stripe")
+        db.add(po)
+        db.commit()
+        po_id = po.id
+    body = {"kind": "contributor", "payout_id": po_id, "provider": "stripe", "confirm": True}
+    sent = _stripe_wrap(gateways, capability="restricted")
+    r = client.post("/api/admin/payouts", headers=root, json=body).json()
+    assert r["status"] == "failed" and "stripe_transfers" in r["error"] and sent["transfers"] == 0
+    sent = _stripe_wrap(gateways, capability="active")
+    r = client.post("/api/admin/payouts", headers=root, json=body).json()
+    assert r["status"] == "succeeded" and sent["transfers"] == 1
+    with SessionLocal() as db:
+        assert db.get(Payout, po_id).status == "paid"
